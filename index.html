@@ -54,7 +54,7 @@
   header {
     background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
     color: #fff;
-    padding: 12px 14px;
+    padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
     position: sticky;
     top: 0;
     z-index: 20;
@@ -307,7 +307,7 @@
     pointer-events: none;
   }
   .stats-topbar {
-    padding: 10px 14px 4px;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 4px;
     display: flex;
     align-items: center;
     position: relative;
