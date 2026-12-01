@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Roteiro GPS: Águas Claras (DF) → Maraú (BA)</title>
+<style>
+  :root {
+    --primary: #1f4e78;
+    --primary-light: #2b6cb0;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1a202c;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --editable-bg: #fffbeb;
+    --editable-border: #f59e0b;
+    --zebra: #f8fafc;
+    --pct-bg: #e0f2fe;
+    --pct-text: #0369a1;
+    --dur-bg: #f1f5f9;
+    --dur-text: #334155;
+    --passed-bg: #86efac;
+    --passed-border: #4ade80;
+    --passed-text: #052e16;
+    --last-passed-bg: #22c55e;
+    --last-passed-text: #ffffff;
+    --gps-active: #16a34a;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    padding-bottom: 32px;
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: #fff;
+    padding: 14px 16px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .header-info {
+    flex: 1;
+    min-width: 0;
+  }
+  header h1 {
+    margin: 0 0 3px 0;
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+  header p {
+    margin: 0;
+    font-size: 11px;
+    opacity: 0.9;
+  }
+  .nav-link {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .nav-link:active {
+    background: rgba(255, 255, 255, 0.35);
+  }
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--muted);
+    gap: 6px;
+  }
+  .toolbar-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .btn-gps {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-gps.active {
+    background: var(--gps-active);
+  }
+  .btn-reset {
+    background: #edf2f7;
+    color: var(--primary);
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-reset:active {
+    background: #e2e8f0;
+  }
+  .gps-banner {
+    display: none;
+    padding: 6px 12px;
+    font-size: 11px;
+    background: #eff6ff;
+    color: #1e40af;
+    border-bottom: 1px solid #dbeafe;
+  }
+  .gps-banner.error {
+    background: #fef2f2;
+    color: #991b1b;
+    border-bottom-color: #fecaca;
+  }
+  .gps-banner.ok {
+    background: #f0fdf4;
+    color: #166534;
+    border-bottom-color: #bbf7d0;
+  }
+  .table-wrap {
+    margin: 10px 6px;
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  thead th {
+    background-color: var(--primary);
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.15px;
+    padding: 10px 2px;
+    text-align: center;
+  }
+  thead th:nth-child(1) { width: 10%; }
+  thead th:nth-child(2) { width: 29%; text-align: left; padding-left: 6px; }
+  thead th:nth-child(3) { width: 13%; }
+  thead th:nth-child(4) { width: 18%; }
+  thead th:nth-child(5) { width: 15%; }
+  thead th:nth-child(6) { width: 15%; }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background-color 0.2s ease;
+  }
+  tbody tr:nth-child(even) {
+    background-color: var(--zebra);
+  }
+  tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  /* Passed rows styling - vibrant green highlight */
+  tbody tr.passed {
+    background-color: var(--passed-bg) !important;
+    border-bottom-color: var(--passed-border);
+  }
+  tbody tr.passed td.cidade {
+    color: var(--passed-text);
+    font-weight: 700;
+  }
+  tbody tr.passed td.ordem {
+    color: #15803d;
+  }
+  tbody tr.passed td.chegada {
+    color: var(--passed-text);
+    font-weight: 800;
+  }
+  tbody tr.passed .pct-badge {
+    background-color: #bbf7d0;
+    color: #052e16;
+    border: 1px solid #4ade80;
+  }
+  tbody tr.passed .dur-badge {
+    background-color: #bbf7d0;
+    color: #052e16;
+    border: 1px solid #4ade80;
+  }
+
+  /* Most recent passed city - high contrast emerald bar */
+  tbody tr.last-passed {
+    background-color: var(--last-passed-bg) !important;
+    box-shadow: inset 6px 0 0 #052e16;
+  }
+  tbody tr.last-passed td.cidade,
+  tbody tr.last-passed td.chegada,
+  tbody tr.last-passed td.ordem {
+    color: var(--last-passed-text) !important;
+  }
+  tbody tr.last-passed .pct-badge,
+  tbody tr.last-passed .dur-badge {
+    background-color: #052e16;
+    color: #ffffff;
+    border-color: #052e16;
+  }
+
+  .check-icon {
+    display: inline-block;
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1;
+    vertical-align: middle;
+  }
+
+  td {
+    padding: 8px 2px;
+    font-size: 11.5px;
+    vertical-align: middle;
+  }
+  td.ordem {
+    text-align: center;
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+  td.cidade {
+    padding-left: 6px;
+    font-weight: 500;
+    line-height: 1.2;
+    word-wrap: break-word;
+  }
+  tr.endpoint td.cidade {
+    font-weight: 700;
+    color: var(--primary);
+  }
+  tr.endpoint.passed td.cidade {
+    color: var(--passed-text);
+  }
+  td.pct {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .pct-badge {
+    display: inline-block;
+    background-color: var(--pct-bg);
+    color: var(--pct-text);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  td.saida {
+    text-align: center;
+  }
+  td.chegada {
+    text-align: center;
+    font-weight: 700;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+  }
+  td.duracao {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .dur-badge {
+    display: inline-block;
+    background-color: var(--dur-bg);
+    color: var(--dur-text);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  .dur-badge.reset-point {
+    background-color: #fef3c7;
+    color: #b45309;
+  }
+  input[type="time"] {
+    width: 100%;
+    max-width: 60px;
+    padding: 4px 1px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: inherit;
+    text-align: center;
+    color: #1a202c;
+    background-color: var(--editable-bg);
+    border: 1px solid var(--editable-border);
+    border-radius: 5px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type="time"].manual {
+    background-color: #fde68a;
+    border-color: #d97706;
+  }
+  .dash {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  tbody tr.last-passed .dash {
+    color: #ffffff;
+  }
+  .legend {
+    padding: 0 12px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  /* =========================================================
+     SECOND PAGE: ESTATÍSTICA (MODERNIZED PROGRESS CANVAS)
+     ========================================================= */
+  #page-estatistica {
+    display: none;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.22) 0%, transparent 45%),
+      radial-gradient(circle at 88% 82%, rgba(34, 197, 94, 0.22) 0%, transparent 48%),
+      linear-gradient(160deg, #0f172a 0%, #1e3a8a 48%, #0f766e 100%);
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  #page-estatistica::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 28px 28px;
+    pointer-events: none;
+  }
+  .stats-topbar {
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    position: relative;
+    z-index: 5;
+  }
+  .btn-back {
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
+  .btn-back:active {
+    background: rgba(255, 255, 255, 0.25);
+  }
+  .stats-canvas {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 14px 64px;
+    position: relative;
+    z-index: 5;
+  }
+  .journey-card {
+    width: 100%;
+    max-width: 560px;
+    background: rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 24px;
+    padding: 40px 16px 32px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.32);
+  }
+  .journey-visual {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .endpoint-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .icon-pill {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.94);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  }
+  .endpoint-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-top: 8px;
+    white-space: nowrap;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  }
+  .track-wrapper {
+    flex: 1;
+    position: relative;
+    height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .car-marker {
+    position: absolute;
+    bottom: 66px;
+    left: 0%;
+    transform: translateX(-50%);
+    transition: left 0.5s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .city-tag {
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    margin-bottom: 4px;
+    border: 1.5px solid #38bdf8;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .city-tag::after {
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 5px 5px 0;
+    border-style: solid;
+    border-color: #ffffff transparent transparent;
+  }
+  .city-tag-pct {
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .track-base {
+    width: 100%;
+    height: 10px;
+    background-color: rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  .track-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8 0%, #4ade80 100%);
+    border-radius: 999px;
+    transition: width 0.5s ease;
+    box-shadow: 0 0 12px rgba(74, 222, 128, 0.7);
+  }
+  .bottom-stats-marker {
+    position: absolute;
+    top: 70px;
+    left: 0%;
+    transform: translateX(-50%);
+    transition: left 0.5s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(15, 23, 42, 0.84);
+    padding: 4px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    z-index: 4;
+  }
+  .stat-rem {
+    color: #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 800;
+  }
+  .stat-rem-label {
+    color: #4ade80;
+    font-size: 11px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== PÁGINA 1: ROTEIRO ==================== -->
+<div id="page-roteiro">
+  <header>
+    <div class="header-info">
+      <h1>Águas Claras (DF) → Maraú (BA)</h1>
+      <p>Marcação automática via GPS • Passagem direta (~19h33)</p>
+    </div>
+    <a href="#estatistica" class="nav-link" onclick="openEstatistica(event)">Estatística</a>
+  </header>
+
+  <div class="toolbar">
+    <span id="status-text">0 de 35 (0,0%)</span>
+    <div class="toolbar-actions">
+      <button id="btn-gps" class="btn-gps" onclick="toggleGPS()">Ativar GPS</button>
+      <button class="btn-reset" onclick="resetAll()">Zerar</button>
+    </div>
+  </div>
+
+  <div id="gps-banner" class="gps-banner"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ord.</th>
+          <th>Cidade</th>
+          <th>% Viag.</th>
+          <th>Saída</th>
+          <th>Cheg.</th>
+          <th>Duração</th>
+        </tr>
+      </thead>
+      <tbody id="route-body"></tbody>
+    </table>
+  </div>
+
+  <div class="legend">
+    • <strong>Ativar GPS:</strong> monitora sua localização em tempo real. Ao entrar em um raio de <strong>12 km</strong> de qualquer cidade da rota, ela e todas as cidades anteriores ficam destacadas automaticamente.<br>
+    • <strong>Duração:</strong> somatório contínuo das horas de viagem; zera sempre que você editar manualmente o horário de <strong>Saída</strong> de uma cidade intermediária.<br>
+    • <strong>Botão Zerar:</strong> limpa o progresso do GPS e restaura o horário inicial para <code>05:00</code>.
+  </div>
+</div>
+
+<!-- ==================== PÁGINA 2: ESTATÍSTICA ==================== -->
+<div id="page-estatistica">
+  <div class="stats-topbar">
+    <a href="#roteiro" class="btn-back" onclick="openRoteiro(event)">← Voltar</a>
+  </div>
+
+  <div class="stats-canvas">
+    <div class="journey-card">
+      <div class="journey-visual">
+        <!-- Início: Casa -->
+        <div class="endpoint-node">
+          <div class="icon-pill">
+            <svg width="36" height="36" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Início">
+              <path d="M8 30L32 10L56 30" stroke="#1f4e78" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M14 27L32 12L50 27V54H14V27Z" fill="#dbeafe" stroke="#1f4e78" stroke-width="3.5" stroke-linejoin="round"/>
+              <rect x="27" y="37" width="10" height="17" rx="1.5" fill="#1f4e78"/>
+              <rect x="19" y="33" width="6" height="6" rx="1" fill="#ffffff" stroke="#1f4e78" stroke-width="2"/>
+              <rect x="39" y="33" width="6" height="6" rx="1" fill="#ffffff" stroke="#1f4e78" stroke-width="2"/>
+            </svg>
+          </div>
+          <span class="endpoint-label">&nbsp;</span>
+        </div>
+
+        <!-- Linha de progresso + Cidade e % acima do carro + Horas/Km restantes abaixo -->
+        <div class="track-wrapper">
+          <div id="car-marker" class="car-marker" style="left: 0%;">
+            <div class="city-tag">
+              <span id="car-city-name">Águas Claras (DF)</span>
+              <span id="car-city-pct" class="city-tag-pct">0,0%</span>
+            </div>
+            <svg width="44" height="30" viewBox="0 0 64 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Progresso do carro">
+              <path d="M8 25V18C8 16.3 9.3 15 11 15H17L24 7C25.1 5.7 26.7 5 28.4 5H42C44.2 5 46.2 6.2 47.2 8.1L51 15H55C57.8 15 60 17.2 60 20V25C60 26.7 58.7 28 57 28H53" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M19 28H45" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M8 25C8 26.7 9.3 28 11 28H13" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M21 15L26 9H34V15H21Z" fill="#0f172a"/>
+              <path d="M37 9H42.5C43.6 9 44.6 9.6 45.1 10.6L47.5 15H37V9Z" fill="#0f172a"/>
+              <rect x="55" y="18" width="4" height="3.5" rx="1" fill="#facc15"/>
+              <circle cx="18" cy="29" r="6" fill="#0f172a" stroke="#ffffff" stroke-width="2"/>
+              <circle cx="18" cy="29" r="2.2" fill="#cbd5e1"/>
+              <circle cx="48" cy="29" r="6" fill="#0f172a" stroke="#ffffff" stroke-width="2"/>
+              <circle cx="48" cy="29" r="2.2" fill="#cbd5e1"/>
+            </svg>
+          </div>
+
+          <div class="track-base">
+            <div id="track-fill" class="track-fill" style="width: 0%;"></div>
+          </div>
+
+          <div id="bottom-stats-marker" class="bottom-stats-marker" style="left: 0%;">
+            <span id="stat-rem" class="stat-rem">19h33 / 1.391 km</span>
+            <span class="stat-rem-label">restantes</span>
+          </div>
+        </div>
+
+        <!-- Final: Coqueiro + Maraú-BA -->
+        <div class="endpoint-node">
+          <div class="icon-pill">
+            <svg width="40" height="42" viewBox="0 0 64 68" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Maraú-BA">
+              <path d="M14 60C20 55 44 55 50 60" stroke="#eab308" stroke-width="5" stroke-linecap="round"/>
+              <path d="M31 57C30 45 32 33 36 22" stroke="#92400e" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="33" cy="23" r="2.6" fill="#78350f"/>
+              <circle cx="38" cy="24" r="2.6" fill="#78350f"/>
+              <path d="M36 21C28 14 18 16 13 23" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
+              <path d="M36 21C30 11 21 9 15 13" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>
+              <path d="M36 21C44 13 53 15 57 22" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
+              <path d="M36 21C42 11 50 10 55 14" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>
+              <path d="M36 21C36 12 39 7 44 6" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="endpoint-label">Maraú-BA</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const stops = [{"ordem": 1, "cidade": "Águas Claras (DF)", "minsToNext": 45, "distAcum": 0.0, "pctViagem": 0.0, "lat": -15.8347, "lon": -48.0267}, {"ordem": 2, "cidade": "Planaltina (DF)", "minsToNext": 25, "distAcum": 58.0, "pctViagem": 4.2, "lat": -15.6167, "lon": -47.65}, {"ordem": 3, "cidade": "Formosa (GO)", "minsToNext": 26, "distAcum": 92.6, "pctViagem": 6.7, "lat": -15.5372, "lon": -47.3342}, {"ordem": 4, "cidade": "Bezerra (GO)", "minsToNext": 33, "distAcum": 128.6, "pctViagem": 9.2, "lat": -15.3519, "lon": -47.1636}, {"ordem": 5, "cidade": "Vila Boa (GO)", "minsToNext": 31, "distAcum": 173.6, "pctViagem": 12.5, "lat": -15.0389, "lon": -47.0589}, {"ordem": 6, "cidade": "Flores de Goiás (GO)", "minsToNext": 45, "distAcum": 215.6, "pctViagem": 15.5, "lat": -14.4486, "lon": -47.0503}, {"ordem": 7, "cidade": "Alvorada do Norte (GO)", "minsToNext": 10, "distAcum": 271.6, "pctViagem": 19.5, "lat": -14.4806, "lon": -46.4919}, {"ordem": 8, "cidade": "Simolândia (GO)", "minsToNext": 20, "distAcum": 282.1, "pctViagem": 20.3, "lat": -14.4744, "lon": -46.4833}, {"ordem": 9, "cidade": "Iaciara (GO)", "minsToNext": 20, "distAcum": 307.1, "pctViagem": 22.1, "lat": -14.0958, "lon": -46.6317}, {"ordem": 10, "cidade": "Posse (GO)", "minsToNext": 27, "distAcum": 329.1, "pctViagem": 23.7, "lat": -14.0931, "lon": -46.3694}, {"ordem": 11, "cidade": "Posto Rosário (BA)", "minsToNext": 98, "distAcum": 359.6, "pctViagem": 25.9, "lat": -13.9214, "lon": -46.1558}, {"ordem": 12, "cidade": "Arrojado (BA)", "minsToNext": 37, "distAcum": 504.6, "pctViagem": 36.3, "lat": -13.3853, "lon": -44.8967}, {"ordem": 13, "cidade": "Correntina (BA)", "minsToNext": 49, "distAcum": 558.6, "pctViagem": 40.2, "lat": -13.3433, "lon": -44.6367}, {"ordem": 14, "cidade": "Santa Maria da Vitória (BA)", "minsToNext": 7, "distAcum": 613.8, "pctViagem": 44.1, "lat": -13.3947, "lon": -44.1886}, {"ordem": 15, "cidade": "São Félix do Coribe (BA)", "minsToNext": 77, "distAcum": 617.3, "pctViagem": 44.4, "lat": -13.4017, "lon": -44.1972}, {"ordem": 16, "cidade": "Bom Jesus da Lapa (BA)", "minsToNext": 56, "distAcum": 707.0, "pctViagem": 50.8, "lat": -13.255, "lon": -43.4181}, {"ordem": 17, "cidade": "Riacho de Santana (BA)", "minsToNext": 32, "distAcum": 773.5, "pctViagem": 55.6, "lat": -13.6092, "lon": -42.9389}, {"ordem": 18, "cidade": "Igaporã (BA)", "minsToNext": 34, "distAcum": 811.0, "pctViagem": 58.3, "lat": -13.7706, "lon": -42.7167}, {"ordem": 19, "cidade": "Caetité (BA)", "minsToNext": 40, "distAcum": 849.4, "pctViagem": 61.1, "lat": -14.0694, "lon": -42.475}, {"ordem": 20, "cidade": "Ibiassucê (BA)", "minsToNext": 53, "distAcum": 893.4, "pctViagem": 64.3, "lat": -14.2533, "lon": -42.2439}, {"ordem": 21, "cidade": "Brumado (BA)", "minsToNext": 35, "distAcum": 949.4, "pctViagem": 68.3, "lat": -14.2036, "lon": -41.6653}, {"ordem": 22, "cidade": "Aracatu (BA)", "minsToNext": 37, "distAcum": 988.4, "pctViagem": 71.1, "lat": -14.4264, "lon": -41.4606}, {"ordem": 23, "cidade": "Tanhaçu (BA)", "minsToNext": 15, "distAcum": 1030.4, "pctViagem": 74.1, "lat": -14.0214, "lon": -41.2481}, {"ordem": 24, "cidade": "Sussuarana (BA)", "minsToNext": 22, "distAcum": 1048.4, "pctViagem": 75.4, "lat": -13.9456, "lon": -41.1233}, {"ordem": 25, "cidade": "Contendas do Sincorá (BA)", "minsToNext": 41, "distAcum": 1074.4, "pctViagem": 77.3, "lat": -13.7653, "lon": -41.0389}, {"ordem": 26, "cidade": "Maracás (BA)", "minsToNext": 43, "distAcum": 1136.4, "pctViagem": 81.7, "lat": -13.4411, "lon": -40.4308}, {"ordem": 27, "cidade": "Manoel Vitorino (BA)", "minsToNext": 35, "distAcum": 1184.4, "pctViagem": 85.2, "lat": -14.1447, "lon": -40.2389}, {"ordem": 28, "cidade": "Jequié (BA)", "minsToNext": 26, "distAcum": 1223.6, "pctViagem": 88.0, "lat": -13.8578, "lon": -40.0836}, {"ordem": 29, "cidade": "Jitaúna (BA)", "minsToNext": 25, "distAcum": 1252.1, "pctViagem": 90.0, "lat": -14.0219, "lon": -39.8781}, {"ordem": 30, "cidade": "Ipiaú (BA)", "minsToNext": 14, "distAcum": 1278.3, "pctViagem": 91.9, "lat": -14.1372, "lon": -39.7339}, {"ordem": 31, "cidade": "Barra do Rocha (BA)", "minsToNext": 16, "distAcum": 1294.8, "pctViagem": 93.1, "lat": -14.2122, "lon": -39.6011}, {"ordem": 32, "cidade": "Ubatã (BA)", "minsToNext": 18, "distAcum": 1313.4, "pctViagem": 94.5, "lat": -14.2139, "lon": -39.5228}, {"ordem": 33, "cidade": "Ubaitaba (BA)", "minsToNext": 40, "distAcum": 1336.4, "pctViagem": 96.1, "lat": -14.3131, "lon": -39.3231}, {"ordem": 34, "cidade": "Taboquinhas (BA)", "minsToNext": 41, "distAcum": 1362.4, "pctViagem": 98.0, "lat": -14.3497, "lon": -39.1764}, {"ordem": 35, "cidade": "Maraú (BA)", "minsToNext": 0, "distAcum": 1390.5, "pctViagem": 100.0, "lat": -14.1031, "lon": -39.0147}];
+
+const GPS_TRIGGER_RADIUS_KM = 12.0;
+const TOTAL_DIST_KM = stops[stops.length - 1].distAcum;
+
+let startDeparture = localStorage.getItem("marau_gps_startDeparture") || "05:00";
+let manualDepartures = JSON.parse(localStorage.getItem("marau_gps_manualDepartures") || "{}");
+let passedUpToIndex = parseInt(localStorage.getItem("marau_gps_passedUpToIndex") ?? "-1", 10);
+let watchId = null;
+
+function openEstatistica(e) {
+  if (e) e.preventDefault();
+  document.getElementById("page-roteiro").style.display = "none";
+  document.getElementById("page-estatistica").style.display = "flex";
+  updateProgressGraphic();
+  window.scrollTo(0, 0);
+}
+
+function openRoteiro(e) {
+  if (e) e.preventDefault();
+  document.getElementById("page-estatistica").style.display = "none";
+  document.getElementById("page-roteiro").style.display = "block";
+}
+
+function formatRemainingHours(totalMins) {
+  const h = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  return h + "h" + String(m).padStart(2, "0");
+}
+
+function formatKmInt(km) {
+  return Math.round(km).toLocaleString("pt-BR") + " km";
+}
+
+function updateProgressGraphic() {
+  const activeIdx = (passedUpToIndex >= 0 && passedUpToIndex < stops.length) ? passedUpToIndex : 0;
+  const currentStop = stops[activeIdx];
+
+  const pct = currentStop.pctViagem;
+  const cityName = currentStop.cidade;
+
+  // Remaining distance & duration from activeIdx to destination
+  const remKm = Math.max(0, TOTAL_DIST_KM - currentStop.distAcum);
+  let remMins = 0;
+  for (let i = activeIdx; i < stops.length - 1; i++) {
+    remMins += stops[i].minsToNext;
+  }
+
+  const clampedPct = Math.max(0, Math.min(100, pct));
+  document.getElementById("track-fill").style.width = clampedPct + "%";
+  document.getElementById("car-marker").style.left = clampedPct + "%";
+  document.getElementById("bottom-stats-marker").style.left = clampedPct + "%";
+
+  document.getElementById("car-city-name").textContent = cityName;
+  document.getElementById("car-city-pct").textContent = formatPct(clampedPct);
+  document.getElementById("stat-rem").textContent = `${formatRemainingHours(remMins)} / ${formatKmInt(remKm)}`;
+}
+
+function saveState() {
+  try {
+    localStorage.setItem("marau_gps_startDeparture", startDeparture);
+    localStorage.setItem("marau_gps_manualDepartures", JSON.stringify(manualDepartures));
+    localStorage.setItem("marau_gps_passedUpToIndex", String(passedUpToIndex));
+  } catch (e) {}
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const toRad = deg => deg * Math.PI / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+function setGpsBanner(msg, type) {
+  const banner = document.getElementById("gps-banner");
+  if (!msg) {
+    banner.style.display = "none";
+    return;
+  }
+  banner.textContent = msg;
+  banner.className = "gps-banner" + (type ? " " + type : "");
+  banner.style.display = "block";
+}
+
+function toggleGPS() {
+  const btn = document.getElementById("btn-gps");
+
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    btn.textContent = "Ativar GPS";
+    btn.classList.remove("active");
+    setGpsBanner("Monitoramento GPS pausado.", "");
+    return;
+  }
+
+  if (!("geolocation" in navigator)) {
+    setGpsBanner("Este navegador não suporta geolocalização.", "error");
+    return;
+  }
+
+  btn.textContent = "GPS Ativo";
+  btn.classList.add("active");
+  setGpsBanner("Obtendo sinal de GPS...", "");
+
+  watchId = navigator.geolocation.watchPosition(
+    onGpsSuccess,
+    onGpsError,
+    {
+      enableHighAccuracy: true,
+      maximumAge: 5000,
+      timeout: 15000
+    }
+  );
+}
+
+function onGpsSuccess(position) {
+  const userLat = position.coords.latitude;
+  const userLon = position.coords.longitude;
+  const accuracy = Math.round(position.coords.accuracy);
+
+  let highestMatchedIdx = -1;
+  let nearestIdx = 0;
+  let nearestDist = Infinity;
+
+  stops.forEach((stop, idx) => {
+    const dist = haversineKm(userLat, userLon, stop.lat, stop.lon);
+    if (dist < nearestDist) {
+      nearestDist = dist;
+      nearestIdx = idx;
+    }
+    if (dist <= GPS_TRIGGER_RADIUS_KM && idx > highestMatchedIdx) {
+      highestMatchedIdx = idx;
+    }
+  });
+
+  let updated = false;
+  if (highestMatchedIdx > passedUpToIndex) {
+    passedUpToIndex = highestMatchedIdx;
+    saveState();
+    renderTable();
+    updateProgressGraphic();
+    updated = true;
+  }
+
+  const nearestStop = stops[nearestIdx];
+  const distStr = nearestDist.toFixed(1).replace(".", ",");
+  const statusPrefix = updated ? "Progresso atualizado! " : "";
+  setGpsBanner(
+    `${statusPrefix}GPS ativo (±${accuracy}m) • Mais próximo: ${nearestStop.cidade} (${distStr} km)`,
+    "ok"
+  );
+}
+
+function onGpsError(err) {
+  const btn = document.getElementById("btn-gps");
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+  btn.textContent = "Ativar GPS";
+  btn.classList.remove("active");
+
+  let reason = "Não foi possível obter a localização.";
+  if (err.code === 1) {
+    reason = "Permissão de GPS negada ou página aberta fora de HTTPS (use GitHub Pages/Netlify no iPhone).";
+  } else if (err.code === 2) {
+    reason = "Sinal de GPS indisponível no momento.";
+  } else if (err.code === 3) {
+    reason = "Tempo esgotado ao buscar sinal de GPS.";
+  }
+  setGpsBanner(reason, "error");
+}
+
+function timeToMinutes(tStr) {
+  if (!tStr || !tStr.includes(":")) return 300;
+  const [h, m] = tStr.split(":").map(Number);
+  return (h * 60 + m) % 1440;
+}
+
+function minutesToTime(totalMins) {
+  const wrapped = ((totalMins % 1440) + 1440) % 1440;
+  const h = Math.floor(wrapped / 60);
+  const m = wrapped % 60;
+  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+
+function formatDuration(totalMins) {
+  const h = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+
+function formatPct(val) {
+  return val.toFixed(1).replace(".", ",") + "%";
+}
+
+function renderTable() {
+  const tbody = document.getElementById("route-body");
+  tbody.innerHTML = "";
+
+  const statusEl = document.getElementById("status-text");
+  if (passedUpToIndex >= 0) {
+    const pct = formatPct(stops[passedUpToIndex].pctViagem);
+    statusEl.textContent = `${passedUpToIndex + 1} de 35 (${pct})`;
+  } else {
+    statusEl.textContent = "0 de 35 (0,0%)";
+  }
+
+  let currentArrivalMins = null;
+  let accumulatedDurationMins = 0;
+
+  stops.forEach((stop, idx) => {
+    const tr = document.createElement("tr");
+    if (idx === 0 || idx === stops.length - 1) {
+      tr.classList.add("endpoint");
+    }
+    if (idx <= passedUpToIndex) {
+      tr.classList.add("passed");
+    }
+    if (idx === passedUpToIndex) {
+      tr.classList.add("last-passed");
+    }
+
+    const isStart = (idx === 0);
+    const isIntermediateManual = (!isStart && manualDepartures[idx] !== undefined);
+
+    if (isIntermediateManual) {
+      accumulatedDurationMins = 0;
+    }
+
+    let depMins = null;
+    if (idx < stops.length - 1) {
+      if (isStart) {
+        depMins = timeToMinutes(startDeparture);
+      } else if (isIntermediateManual) {
+        depMins = timeToMinutes(manualDepartures[idx]);
+      } else {
+        depMins = currentArrivalMins;
+      }
+    }
+
+    let nextArrMins = null;
+    if (idx < stops.length - 1 && depMins !== null) {
+      nextArrMins = (depMins + stop.minsToNext) % 1440;
+      currentArrivalMins = nextArrMins;
+    }
+
+    let durationDisplay = "";
+    if (isStart) {
+      durationDisplay = `<span class="dash">-</span>`;
+    } else if (isIntermediateManual) {
+      durationDisplay = `<span class="dur-badge reset-point">00:00</span>`;
+    } else {
+      durationDisplay = `<span class="dur-badge">${formatDuration(accumulatedDurationMins)}</span>`;
+    }
+
+    if (idx < stops.length - 1) {
+      accumulatedDurationMins += stop.minsToNext;
+    }
+
+    const depStr = depMins !== null ? minutesToTime(depMins) : "";
+    const arrStr = nextArrMins !== null ? minutesToTime(nextArrMins) : "-";
+    const highlightInput = isStart || isIntermediateManual;
+    const ordemLabel = idx <= passedUpToIndex ? `<span class="check-icon">✓</span>` : stop.ordem;
+
+    tr.innerHTML = `
+      <td class="ordem">${ordemLabel}</td>
+      <td class="cidade">${stop.cidade}</td>
+      <td class="pct"><span class="pct-badge">${formatPct(stop.pctViagem)}</span></td>
+      <td class="saida">
+        ${idx < stops.length - 1
+          ? `<input type="time" value="${depStr}" class="${highlightInput ? 'manual' : ''}" onchange="onDepartureChange(${idx}, this.value)">`
+          : `<span class="dash">-</span>`
+        }
+      </td>
+      <td class="chegada">${arrStr}</td>
+      <td class="duracao">${durationDisplay}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  updateProgressGraphic();
+}
+
+function onDepartureChange(idx, newValue) {
+  if (idx === 0) {
+    startDeparture = newValue || "05:00";
+  } else {
+    if (!newValue) {
+      delete manualDepartures[idx];
+    } else {
+      manualDepartures[idx] = newValue;
+    }
+  }
+  saveState();
+  renderTable();
+}
+
+function resetAll() {
+  startDeparture = "05:00";
+  manualDepartures = {};
+  passedUpToIndex = -1;
+  saveState();
+  renderTable();
+  updateProgressGraphic();
+}
+
+renderTable();
+</script>
+</body>
+</html>
