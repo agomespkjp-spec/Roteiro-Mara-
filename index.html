@@ -2,7 +2,10 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Roteiro Maraú">
 <title>Roteiro GPS: Águas Claras (DF) → Maraú (BA)</title>
 <style>
   :root {
@@ -540,6 +543,117 @@
     font-size: 11px;
     font-weight: 700;
   }
+  .next-city-card {
+    margin-top: 22px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+  .next-city-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .next-city-caption {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #38bdf8;
+    margin-bottom: 2px;
+  }
+  #next-city-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .next-city-dist-badge {
+    background: rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    color: #e0f2fe;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 5px 11px;
+    border-radius: 10px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .speedometer-section {
+    margin-top: 34px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .speedo-box {
+    position: relative;
+    width: 240px;
+    height: 155px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .speedo-svg {
+    width: 240px;
+    height: 145px;
+    overflow: visible;
+    filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.35));
+  }
+  #speedo-needle-group {
+    transform-origin: 120px 120px;
+    transform: rotate(-110deg);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .speedo-digital {
+    margin-top: -12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 14px;
+    padding: 5px 18px 6px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    font-variant-numeric: tabular-nums;
+  }
+  .speedo-value-row {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+  #speedo-kmh {
+    font-size: 30px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.05;
+    letter-spacing: -0.5px;
+  }
+  .speedo-unit {
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    text-transform: lowercase;
+  }
+  #speedo-status {
+    margin-top: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.78);
+    text-align: center;
+  }
 </style>
 </head>
 <body>
@@ -581,7 +695,7 @@
   </div>
 
   <div class="legend">
-    • <strong>Ativar GPS:</strong> monitora sua localização em tempo real. Ao entrar em um raio de <strong>12 km</strong> de qualquer cidade da rota, ela e todas as cidades anteriores ficam destacadas automaticamente.<br>
+    • <strong>Ativar GPS / Marcação Manual:</strong> monitora sua localização em tempo real (requer HTTPS) ou <strong>toque no nome/número da cidade</strong> para marcar sua passagem manualmente a qualquer momento no Safari.<br>
     • <strong>Duração:</strong> somatório contínuo das horas de viagem; zera sempre que você editar manualmente o horário de <strong>Saída</strong> de uma cidade intermediária.<br>
     • <strong>Botão Zerar:</strong> limpa o progresso do GPS e restaura o horário inicial para <code>05:00</code>.
   </div>
@@ -659,6 +773,51 @@
           <span class="endpoint-label">Maraú-BA</span>
         </div>
       </div>
+
+      <!-- Distância restante para a próxima cidade -->
+      <div class="next-city-card">
+        <div class="next-city-info">
+          <span class="next-city-caption">Próxima cidade</span>
+          <span id="next-city-name">Planaltina (DF)</span>
+        </div>
+        <span id="next-city-km" class="next-city-dist-badge">58 km</span>
+      </div>
+
+      <!-- Velocímetro Real do Veículo -->
+      <div class="speedometer-section">
+        <div class="speedo-box">
+          <svg class="speedo-svg" viewBox="0 0 240 145" xmlns="http://www.w3.org/2000/svg" aria-label="Velocímetro">
+            <defs>
+              <linearGradient id="speedoArcGrad" x1="25" y1="120" x2="215" y2="120" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="55%" stop-color="#4ade80"/>
+                <stop offset="80%" stop-color="#facc15"/>
+                <stop offset="100%" stop-color="#ef4444"/>
+              </linearGradient>
+            </defs>
+            <!-- Fundo do mostrador -->
+            <path d="M 32 152 A 94 94 0 1 1 208 152" fill="rgba(15, 23, 42, 0.65)" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+            <!-- Arco colorido da escala (de -110° a +110°, raio 84, centro 120,120) -->
+            <path d="M 41.1 148.7 A 84 84 0 1 1 198.9 148.7" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="10" stroke-linecap="round"/>
+            <path d="M 41.1 148.7 A 84 84 0 1 1 198.9 148.7" fill="none" stroke="url(#speedoArcGrad)" stroke-width="10" stroke-linecap="round"/>
+            <!-- Marcações e números gerados via JS -->
+            <g id="speedo-ticks"></g>
+            <!-- Ponteiro -->
+            <g id="speedo-needle-group">
+              <polygon points="116,122 120,42 124,122" fill="#ef4444" stroke="#ffffff" stroke-width="1"/>
+              <circle cx="120" cy="120" r="11" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+              <circle cx="120" cy="120" r="4" fill="#ffffff"/>
+            </g>
+          </svg>
+          <div class="speedo-digital">
+            <div class="speedo-value-row">
+              <span id="speedo-kmh">0</span>
+              <span class="speedo-unit">km/h</span>
+            </div>
+          </div>
+        </div>
+        <div id="speedo-status">Ative o GPS para medir a velocidade real</div>
+      </div>
     </div>
   </div>
 </div>
@@ -669,10 +828,96 @@ const stops = [{"ordem": 1, "cidade": "Águas Claras (DF)", "minsToNext": 45, "d
 const GPS_TRIGGER_RADIUS_KM = 12.0;
 const TOTAL_DIST_KM = stops[stops.length - 1].distAcum;
 
-let startDeparture = localStorage.getItem("marau_gps_startDeparture") || "05:00";
-let manualDepartures = JSON.parse(localStorage.getItem("marau_gps_manualDepartures") || "{}");
-let passedUpToIndex = parseInt(localStorage.getItem("marau_gps_passedUpToIndex") ?? "-1", 10);
+const safeStorage = {
+  _mem: {},
+  get(k) {
+    try { return window.localStorage.getItem(k); } catch (e) { return this._mem[k] ?? null; }
+  },
+  set(k, v) {
+    this._mem[k] = v;
+    try { window.localStorage.setItem(k, v); } catch (e) {}
+  }
+};
+
+let startDeparture = safeStorage.get("marau_gps_startDeparture") || "05:00";
+let manualDepartures = (() => {
+  try { return JSON.parse(safeStorage.get("marau_gps_manualDepartures") || "{}"); } catch (e) { return {}; }
+})();
+let passedUpToIndex = parseInt(safeStorage.get("marau_gps_passedUpToIndex") || "-1", 10);
+if (isNaN(passedUpToIndex)) passedUpToIndex = -1;
 let watchId = null;
+let currentSpeedKmh = 0;
+let prevGpsFix = null;
+const SPEEDO_MAX_KMH = 180;
+
+function initSpeedometerDial() {
+  const ticksGroup = document.getElementById("speedo-ticks");
+  if (!ticksGroup || ticksGroup.childNodes.length > 0) return;
+
+  const cx = 120, cy = 120;
+  const startDeg = -110;
+  const endDeg = 110;
+  const totalDeg = endDeg - startDeg; // 220 deg
+
+  for (let spd = 0; spd <= SPEEDO_MAX_KMH; spd += 10) {
+    const ratio = spd / SPEEDO_MAX_KMH;
+    const deg = startDeg + ratio * totalDeg;
+    const rad = (deg - 90) * Math.PI / 180;
+    const isMajor = (spd % 20 === 0);
+
+    const rOuter = 77;
+    const rInner = isMajor ? 66 : 71;
+    const x1 = cx + rInner * Math.cos(rad);
+    const y1 = cy + rInner * Math.sin(rad);
+    const x2 = cx + rOuter * Math.cos(rad);
+    const y2 = cy + rOuter * Math.sin(rad);
+
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", x1.toFixed(1));
+    line.setAttribute("y1", y1.toFixed(1));
+    line.setAttribute("x2", x2.toFixed(1));
+    line.setAttribute("y2", y2.toFixed(1));
+    line.setAttribute("stroke", isMajor ? "#ffffff" : "rgba(255,255,255,0.55)");
+    line.setAttribute("stroke-width", isMajor ? "2.2" : "1.3");
+    line.setAttribute("stroke-linecap", "round");
+    ticksGroup.appendChild(line);
+
+    if (isMajor) {
+      const rText = 54;
+      const tx = cx + rText * Math.cos(rad);
+      const ty = cy + rText * Math.sin(rad) + 3.5;
+      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      txt.setAttribute("x", tx.toFixed(1));
+      txt.setAttribute("y", ty.toFixed(1));
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("fill", spd >= 120 ? "#fca5a5" : "#e2e8f0");
+      txt.setAttribute("font-size", "9.5");
+      txt.setAttribute("font-weight", "800");
+      txt.textContent = String(spd);
+      ticksGroup.appendChild(txt);
+    }
+  }
+}
+
+function updateSpeedometerUI(kmh, statusMsg) {
+  const safeKmh = Math.max(0, Math.round(kmh || 0));
+  currentSpeedKmh = safeKmh;
+
+  const kmhEl = document.getElementById("speedo-kmh");
+  if (kmhEl) kmhEl.textContent = String(safeKmh);
+
+  const clamped = Math.min(SPEEDO_MAX_KMH, safeKmh);
+  const angle = -110 + (clamped / SPEEDO_MAX_KMH) * 220;
+  const needle = document.getElementById("speedo-needle-group");
+  if (needle) {
+    needle.style.transform = `rotate(${angle.toFixed(1)}deg)`;
+  }
+
+  if (statusMsg !== undefined) {
+    const stEl = document.getElementById("speedo-status");
+    if (stEl) stEl.textContent = statusMsg;
+  }
+}
 
 function openEstatistica(e) {
   if (e) e.preventDefault();
@@ -698,7 +943,7 @@ function formatKmInt(km) {
   return Math.round(km).toLocaleString("pt-BR") + " km";
 }
 
-function updateProgressGraphic() {
+function updateProgressGraphic(liveUserCoords) {
   const activeIdx = (passedUpToIndex >= 0 && passedUpToIndex < stops.length) ? passedUpToIndex : 0;
   const currentStop = stops[activeIdx];
 
@@ -720,14 +965,38 @@ function updateProgressGraphic() {
   document.getElementById("car-city-name").textContent = cityName;
   document.getElementById("car-city-pct").textContent = formatPct(clampedPct);
   document.getElementById("stat-rem").textContent = `${formatRemainingHours(remMins)} / ${formatKmInt(remKm)}`;
+
+  // Próxima cidade e km restantes até ela
+  const nextCityNameEl = document.getElementById("next-city-name");
+  const nextCityKmEl = document.getElementById("next-city-km");
+  if (nextCityNameEl && nextCityKmEl) {
+    if (activeIdx >= stops.length - 1) {
+      nextCityNameEl.textContent = "Destino final alcançado";
+      nextCityKmEl.textContent = "0 km";
+    } else {
+      const nextStop = stops[activeIdx + 1];
+      nextCityNameEl.textContent = nextStop.cidade;
+      let distToNextKm = Math.max(0, nextStop.distAcum - currentStop.distAcum);
+      if (liveUserCoords && typeof liveUserCoords.lat === "number" && typeof liveUserCoords.lon === "number") {
+        // Distância geodésica em tempo real com fator de sinuosidade rodoviária (~1.18) se estiver entre as cidades
+        const straightKm = haversineKm(liveUserCoords.lat, liveUserCoords.lon, nextStop.lat, nextStop.lon);
+        const legRoadKm = Math.max(0, nextStop.distAcum - currentStop.distAcum);
+        const legStraightKm = haversineKm(currentStop.lat, currentStop.lon, nextStop.lat, nextStop.lon);
+        const factor = legStraightKm > 1 ? Math.min(1.5, Math.max(1.0, legRoadKm / legStraightKm)) : 1.15;
+        distToNextKm = straightKm * factor;
+      }
+      const kmFormatted = distToNextKm < 10
+        ? distToNextKm.toFixed(1).replace(".", ",") + " km"
+        : Math.round(distToNextKm).toLocaleString("pt-BR") + " km";
+      nextCityKmEl.textContent = kmFormatted;
+    }
+  }
 }
 
 function saveState() {
-  try {
-    localStorage.setItem("marau_gps_startDeparture", startDeparture);
-    localStorage.setItem("marau_gps_manualDepartures", JSON.stringify(manualDepartures));
-    localStorage.setItem("marau_gps_passedUpToIndex", String(passedUpToIndex));
-  } catch (e) {}
+  safeStorage.set("marau_gps_startDeparture", startDeparture);
+  safeStorage.set("marau_gps_manualDepartures", JSON.stringify(manualDepartures));
+  safeStorage.set("marau_gps_passedUpToIndex", String(passedUpToIndex));
 }
 
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -759,9 +1028,11 @@ function toggleGPS() {
   if (watchId !== null) {
     navigator.geolocation.clearWatch(watchId);
     watchId = null;
+    prevGpsFix = null;
     btn.textContent = "Ativar GPS";
     btn.classList.remove("active");
     setGpsBanner("Monitoramento GPS pausado.", "");
+    updateSpeedometerUI(0, "Monitoramento GPS pausado");
     return;
   }
 
@@ -773,6 +1044,7 @@ function toggleGPS() {
   btn.textContent = "GPS Ativo";
   btn.classList.add("active");
   setGpsBanner("Obtendo sinal de GPS...", "");
+  updateSpeedometerUI(0, "Aguardando sinal de satélite GPS...");
 
   watchId = navigator.geolocation.watchPosition(
     onGpsSuccess,
@@ -789,6 +1061,22 @@ function onGpsSuccess(position) {
   const userLat = position.coords.latitude;
   const userLon = position.coords.longitude;
   const accuracy = Math.round(position.coords.accuracy);
+  const nowTs = position.timestamp || Date.now();
+
+  // Velocidade real via sensor GPS (m/s -> km/h) com fallback pelo deslocamento
+  let speedKmh = 0;
+  if (typeof position.coords.speed === "number" && !isNaN(position.coords.speed) && position.coords.speed >= 0) {
+    speedKmh = position.coords.speed * 3.6;
+  } else if (prevGpsFix && nowTs > prevGpsFix.ts) {
+    const dtHours = (nowTs - prevGpsFix.ts) / 3600000;
+    const distDeltaKm = haversineKm(prevGpsFix.lat, prevGpsFix.lon, userLat, userLon);
+    if (dtHours > 0 && distDeltaKm > 0.003) {
+      speedKmh = distDeltaKm / dtHours;
+    }
+  }
+  prevGpsFix = { lat: userLat, lon: userLon, ts: nowTs };
+  if (speedKmh < 2) speedKmh = 0;
+  updateSpeedometerUI(speedKmh, `Velocidade real via GPS (precisão ±${accuracy}m)`);
 
   let highestMatchedIdx = -1;
   let nearestIdx = 0;
@@ -810,9 +1098,9 @@ function onGpsSuccess(position) {
     passedUpToIndex = highestMatchedIdx;
     saveState();
     renderTable();
-    updateProgressGraphic();
     updated = true;
   }
+  updateProgressGraphic({ lat: userLat, lon: userLon });
 
   const nearestStop = stops[nearestIdx];
   const distStr = nearestDist.toFixed(1).replace(".", ",");
@@ -834,13 +1122,14 @@ function onGpsError(err) {
 
   let reason = "Não foi possível obter a localização.";
   if (err.code === 1) {
-    reason = "Permissão de GPS negada ou página aberta fora de HTTPS (use GitHub Pages/Netlify no iPhone).";
+    reason = "O Safari bloqueia GPS em arquivo local (file://). Para usar GPS, hospede em HTTPS ou toque no número/nome da cidade na tabela para marcar manualmente.";
   } else if (err.code === 2) {
     reason = "Sinal de GPS indisponível no momento.";
   } else if (err.code === 3) {
     reason = "Tempo esgotado ao buscar sinal de GPS.";
   }
   setGpsBanner(reason, "error");
+  updateSpeedometerUI(0, "GPS indisponível no momento");
 }
 
 function timeToMinutes(tStr) {
@@ -936,8 +1225,8 @@ function renderTable() {
     const ordemLabel = idx <= passedUpToIndex ? `<span class="check-icon">✓</span>` : stop.ordem;
 
     tr.innerHTML = `
-      <td class="ordem">${ordemLabel}</td>
-      <td class="cidade">${stop.cidade}</td>
+      <td class="ordem" onclick="toggleCityPassed(${idx})" style="cursor:pointer;" title="Toque para marcar passagem">${ordemLabel}</td>
+      <td class="cidade" onclick="toggleCityPassed(${idx})" style="cursor:pointer;">${stop.cidade}</td>
       <td class="pct"><span class="pct-badge">${formatPct(stop.pctViagem)}</span></td>
       <td class="saida">
         ${idx < stops.length - 1
@@ -968,6 +1257,16 @@ function onDepartureChange(idx, newValue) {
   renderTable();
 }
 
+function toggleCityPassed(idx) {
+  if (passedUpToIndex === idx) {
+    passedUpToIndex = idx - 1;
+  } else {
+    passedUpToIndex = idx;
+  }
+  saveState();
+  renderTable();
+}
+
 function resetAll() {
   startDeparture = "05:00";
   manualDepartures = {};
@@ -977,6 +1276,7 @@ function resetAll() {
   updateProgressGraphic();
 }
 
+initSpeedometerDial();
 renderTable();
 </script>
 </body>
