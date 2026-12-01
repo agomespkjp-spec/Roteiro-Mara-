@@ -479,6 +479,69 @@
     flex-direction: column;
     justify-content: center;
   }
+  .scenery-strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 88px;
+    height: 36px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.35;
+    transition: opacity 0.4s ease;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  }
+  .scenery-strip.moving {
+    opacity: 0.92;
+  }
+  .scenery-layer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 200%;
+    height: 100%;
+    display: flex;
+    will-change: transform;
+    animation-play-state: paused;
+  }
+  .scenery-strip.moving .scenery-layer {
+    animation-play-state: running;
+  }
+  .scenery-mountains {
+    animation: sceneryScrollIda 14s linear infinite;
+    animation-play-state: paused;
+  }
+  .scenery-poles {
+    animation: sceneryScrollIda 4.2s linear infinite;
+    animation-play-state: paused;
+  }
+  .scenery-strip.volta .scenery-mountains {
+    animation-name: sceneryScrollVolta;
+  }
+  .scenery-strip.volta .scenery-poles {
+    animation-name: sceneryScrollVolta;
+  }
+  .scenery-strip.moving .scenery-mountains,
+  .scenery-strip.moving .scenery-poles {
+    animation-play-state: running;
+  }
+  @keyframes sceneryScrollIda {
+    0% { transform: translateX(0%); }
+    100% { transform: translateX(-50%); }
+  }
+  @keyframes sceneryScrollVolta {
+    0% { transform: translateX(-50%); }
+    100% { transform: translateX(0%); }
+  }
+  @keyframes carBounce {
+    0%, 100% { margin-bottom: 0px; }
+    50% { margin-bottom: 1.5px; }
+  }
+  #car-svg.driving {
+    animation: carBounce 0.38s ease-in-out infinite;
+  }
   .car-marker {
     position: absolute;
     bottom: 88px;
@@ -733,7 +796,7 @@
     .icon-pill svg { width: 32px; height: 32px; }
     .endpoint-label { font-size: 12px; }
     .track-wrapper { height: 170px; }
-    .car-marker { bottom: 89px; }
+    .car-marker, .scenery-strip { bottom: 89px; }
     .bottom-stats-marker { top: 89px; }
     .bottom-stats-connector { height: 34px; }
     .city-tag { font-size: 11px; padding: 4px 10px; }
@@ -838,6 +901,56 @@
 
         <!-- Linha de progresso -->
         <div class="track-wrapper">
+          <!-- Cenário em movimento atrás do carrinho (montanhas e postes) -->
+          <div id="scenery-strip" class="scenery-strip" aria-hidden="true">
+            <!-- Camada 1: Montanhas suaves ao fundo -->
+            <div class="scenery-layer scenery-mountains">
+              <svg viewBox="0 0 320 36" preserveAspectRatio="none" style="width:50%;height:100%;flex-shrink:0;">
+                <path d="M0 36 L0 25 Q24 11 48 23 Q74 8 104 22 Q132 12 160 24 Q190 9 220 22 Q248 13 276 23 Q298 15 320 25 L320 36 Z" fill="rgba(148, 163, 184, 0.24)"/>
+                <path d="M0 36 L0 29 Q36 17 72 28 Q112 15 152 28 Q192 18 232 28 Q276 16 320 29 L320 36 Z" fill="rgba(56, 189, 248, 0.16)"/>
+              </svg>
+              <svg viewBox="0 0 320 36" preserveAspectRatio="none" style="width:50%;height:100%;flex-shrink:0;">
+                <path d="M0 36 L0 25 Q24 11 48 23 Q74 8 104 22 Q132 12 160 24 Q190 9 220 22 Q248 13 276 23 Q298 15 320 25 L320 36 Z" fill="rgba(148, 163, 184, 0.24)"/>
+                <path d="M0 36 L0 29 Q36 17 72 28 Q112 15 152 28 Q192 18 232 28 Q276 16 320 29 L320 36 Z" fill="rgba(56, 189, 248, 0.16)"/>
+              </svg>
+            </div>
+            <!-- Camada 2: Postezinhos e marcos de estrada passando -->
+            <div class="scenery-layer scenery-poles">
+              <svg viewBox="0 0 320 36" preserveAspectRatio="none" style="width:50%;height:100%;flex-shrink:0;">
+                <!-- Poste 1 -->
+                <line x1="28" y1="36" x2="28" y2="11" stroke="rgba(255,255,255,0.65)" stroke-width="1.6"/>
+                <line x1="23" y1="13" x2="33" y2="13" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"/>
+                <!-- Poste 2 -->
+                <line x1="108" y1="36" x2="108" y2="11" stroke="rgba(255,255,255,0.65)" stroke-width="1.6"/>
+                <line x1="103" y1="13" x2="113" y2="13" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"/>
+                <!-- Poste 3 -->
+                <line x1="188" y1="36" x2="188" y2="11" stroke="rgba(255,255,255,0.65)" stroke-width="1.6"/>
+                <line x1="183" y1="13" x2="193" y2="13" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"/>
+                <!-- Poste 4 -->
+                <line x1="268" y1="36" x2="268" y2="11" stroke="rgba(255,255,255,0.65)" stroke-width="1.6"/>
+                <line x1="263" y1="13" x2="273" y2="13" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"/>
+                <!-- Fios sutis conectando os postes -->
+                <path d="M0 13 Q14 16 28 13 Q68 17 108 13 Q148 17 188 13 Q228 17 268 13 Q294 16 320 13" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="0.9"/>
+              </svg>
+              <svg viewBox="0 0 320 36" preserveAspectRatio="none" style="width:50%;height:100%;flex-shrink:0;">
+                <!-- Poste 1 -->
+                <line x1="28" y1="36" x2="28" y2="11" stroke="rgba(255,255,255,0.65)" stroke-width="1.6"/>
+                <line x1="23" y1="13" x2="33" y2="13" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"/>
+                <!-- Poste 2 -->
+                <line x1="108" y1="36" x2="108" y2="11" stroke="rgba(255,255,255,0.65)" stroke-width="1.6"/>
+                <line x1="103" y1="13" x2="113" y2="13" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"/>
+                <!-- Poste 3 -->
+                <line x1="188" y1="36" x2="188" y2="11" stroke="rgba(255,255,255,0.65)" stroke-width="1.6"/>
+                <line x1="183" y1="13" x2="193" y2="13" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"/>
+                <!-- Poste 4 -->
+                <line x1="268" y1="36" x2="268" y2="11" stroke="rgba(255,255,255,0.65)" stroke-width="1.6"/>
+                <line x1="263" y1="13" x2="273" y2="13" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"/>
+                <!-- Fios sutis conectando os postes -->
+                <path d="M0 13 Q14 16 28 13 Q68 17 108 13 Q148 17 188 13 Q228 17 268 13 Q294 16 320 13" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="0.9"/>
+              </svg>
+            </div>
+          </div>
+
           <div id="car-marker" class="car-marker" style="left: 0%;">
             <div id="city-tag" class="city-tag">
               <span id="car-city-name">Águas Claras (DF)</span>
@@ -1053,6 +1166,10 @@ function applyDirectionUI() {
   if (carSvg) {
     carSvg.style.transform = isVolta ? "scaleX(-1)" : "scaleX(1)";
   }
+  const sceneryStrip = document.getElementById("scenery-strip");
+  if (sceneryStrip) {
+    sceneryStrip.classList.toggle("volta", isVolta);
+  }
 }
 
 function toggleDirection() {
@@ -1104,6 +1221,26 @@ function initSpeedometerDial() {
   }
 }
 
+function setCarMovingState(isMoving, speedKmh) {
+  const strip = document.getElementById("scenery-strip");
+  const carSvg = document.getElementById("car-svg");
+  if (strip) {
+    strip.classList.toggle("moving", isMoving);
+    if (isMoving) {
+      const clampedSpd = Math.max(10, Math.min(140, speedKmh || 60));
+      const poleDur = (260 / clampedSpd).toFixed(2);
+      const mtnDur = (poleDur * 3.3).toFixed(2);
+      const polesEl = strip.querySelector(".scenery-poles");
+      const mtnEl = strip.querySelector(".scenery-mountains");
+      if (polesEl) polesEl.style.animationDuration = `${poleDur}s`;
+      if (mtnEl) mtnEl.style.animationDuration = `${mtnDur}s`;
+    }
+  }
+  if (carSvg) {
+    carSvg.classList.toggle("driving", isMoving);
+  }
+}
+
 function updateSpeedometerUI(kmh, statusMsg) {
   const safeKmh = Math.max(0, Math.round(kmh || 0));
   const kmhEl = document.getElementById("speedo-kmh");
@@ -1113,6 +1250,8 @@ function updateSpeedometerUI(kmh, statusMsg) {
   const angle = -110 + (clamped / SPEEDO_MAX_KMH) * 220;
   const needle = document.getElementById("speedo-needle-group");
   if (needle) needle.style.transform = `rotate(${angle.toFixed(1)}deg)`;
+
+  setCarMovingState(safeKmh >= 3, safeKmh);
 
   if (statusMsg !== undefined) {
     const stEl = document.getElementById("speedo-status");
@@ -1323,7 +1462,7 @@ function onGpsSuccess(position) {
     if (dtHours > 0 && distDeltaKm > 0.003) speedKmh = distDeltaKm / dtHours;
   }
   prevGpsFix = { lat: userLat, lon: userLon, ts: nowTs };
-  if (speedKmh < 2) speedKmh = 0;
+  if (speedKmh < 2.5) speedKmh = 0;
   updateSpeedometerUI(speedKmh, `Velocidade real via GPS (precisão ±${accuracy}m)`);
 
   let highestMatchedIdx = -1, nearestIdx = 0, nearestDist = Infinity;
