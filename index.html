@@ -410,7 +410,7 @@
     -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 24px;
-    padding: 40px 16px 32px;
+    padding: 64px 16px 32px;
     box-shadow: 0 20px 45px rgba(0, 0, 0, 0.32);
   }
   .journey-visual {
@@ -446,14 +446,14 @@
   .track-wrapper {
     flex: 1;
     position: relative;
-    height: 120px;
+    height: 170px;
     display: flex;
     flex-direction: column;
     justify-content: center;
   }
   .car-marker {
     position: absolute;
-    bottom: 66px;
+    bottom: 91px;
     left: 0%;
     transform: translateX(-50%);
     transition: left 0.5s ease;
@@ -472,7 +472,7 @@
     border-radius: 999px;
     white-space: nowrap;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
-    margin-bottom: 4px;
+    margin-bottom: 0;
     border: 1.5px solid #38bdf8;
     position: relative;
     display: inline-flex;
@@ -480,15 +480,12 @@
     gap: 5px;
     font-variant-numeric: tabular-nums;
   }
-  .city-tag::after {
-    content: "";
-    position: absolute;
-    bottom: -5px;
-    left: 50%;
-    transform: translateX(-50%);
-    border-width: 5px 5px 0;
-    border-style: solid;
-    border-color: #ffffff transparent transparent;
+  .city-tag-connector {
+    width: 0;
+    height: 20px;
+    border-left: 2px dotted rgba(255, 255, 255, 0.92);
+    margin: 2px 0 3px;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
   }
   .city-tag-pct {
     background: #0284c7;
@@ -517,21 +514,34 @@
   }
   .bottom-stats-marker {
     position: absolute;
-    top: 70px;
+    top: 91px;
     left: 0%;
     transform: translateX(-50%);
     transition: left 0.5s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .bottom-stats-connector {
+    width: 0;
+    height: 20px;
+    border-left: 2px dotted rgba(74, 222, 128, 0.92);
+    margin: 2px 0 3px;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+  }
+  .bottom-stats-pill {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    background: rgba(15, 23, 42, 0.84);
+    background: rgba(15, 23, 42, 0.88);
     padding: 4px 10px;
     border-radius: 10px;
     border: 1px solid rgba(74, 222, 128, 0.45);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    z-index: 4;
   }
   .stat-rem {
     color: #e2e8f0;
@@ -731,6 +741,7 @@
               <span id="car-city-name">Águas Claras (DF)</span>
               <span id="car-city-pct" class="city-tag-pct">0,0%</span>
             </div>
+            <div class="city-tag-connector" aria-hidden="true"></div>
             <svg width="44" height="30" viewBox="0 0 64 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Progresso do carro">
               <path d="M8 25V18C8 16.3 9.3 15 11 15H17L24 7C25.1 5.7 26.7 5 28.4 5H42C44.2 5 46.2 6.2 47.2 8.1L51 15H55C57.8 15 60 17.2 60 20V25C60 26.7 58.7 28 57 28H53" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M19 28H45" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
@@ -750,8 +761,11 @@
           </div>
 
           <div id="bottom-stats-marker" class="bottom-stats-marker" style="left: 0%;">
-            <span id="stat-rem" class="stat-rem">19h33 / 1.391 km</span>
-            <span class="stat-rem-label">restantes</span>
+            <div class="bottom-stats-connector" aria-hidden="true"></div>
+            <div class="bottom-stats-pill">
+              <span id="stat-rem" class="stat-rem">19h33 / 1.391 km</span>
+              <span class="stat-rem-label">restantes</span>
+            </div>
           </div>
         </div>
 
