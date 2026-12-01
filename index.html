@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Roteiro Maraú">
@@ -34,9 +34,14 @@
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
   }
-  body {
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
     margin: 0;
     padding: 0;
+  }
+  body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background-color: var(--bg);
     color: var(--text);
@@ -52,9 +57,13 @@
     margin: 0 auto;
   }
   header {
+    width: 100%;
     background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
     color: #fff;
-    padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
+    padding-top: calc(env(safe-area-inset-top, 20px) + 12px) !important;
+    padding-left: calc(env(safe-area-inset-left, 0px) + 14px) !important;
+    padding-right: calc(env(safe-area-inset-right, 0px) + 14px) !important;
+    padding-bottom: 14px;
     position: sticky;
     top: 0;
     z-index: 20;
@@ -307,7 +316,10 @@
     pointer-events: none;
   }
   .stats-topbar {
-    padding: calc(10px + env(safe-area-inset-top)) 14px 4px;
+    padding-top: calc(env(safe-area-inset-top, 20px) + 10px) !important;
+    padding-left: calc(env(safe-area-inset-left, 0px) + 14px) !important;
+    padding-right: calc(env(safe-area-inset-right, 0px) + 14px) !important;
+    padding-bottom: 4px;
     display: flex;
     align-items: center;
     position: relative;
