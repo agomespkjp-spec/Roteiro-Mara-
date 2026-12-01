@@ -600,15 +600,15 @@
   .speedo-box {
     position: relative;
     width: 240px;
-    height: 155px;
+    height: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
   }
   .speedo-svg {
     width: 240px;
-    height: 145px;
+    height: 156px;
     overflow: visible;
     filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.35));
   }
@@ -618,14 +618,14 @@
     transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .speedo-digital {
-    margin-top: -12px;
+    margin-top: 14px;
     display: flex;
     flex-direction: column;
     align-items: center;
     background: rgba(15, 23, 42, 0.85);
     border: 1px solid rgba(56, 189, 248, 0.45);
     border-radius: 14px;
-    padding: 5px 18px 6px;
+    padding: 6px 20px 7px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
     font-variant-numeric: tabular-nums;
   }
@@ -786,7 +786,7 @@
       <!-- Velocímetro Real do Veículo -->
       <div class="speedometer-section">
         <div class="speedo-box">
-          <svg class="speedo-svg" viewBox="0 0 240 145" xmlns="http://www.w3.org/2000/svg" aria-label="Velocímetro">
+          <svg class="speedo-svg" viewBox="0 0 240 156" xmlns="http://www.w3.org/2000/svg" aria-label="Velocímetro">
             <defs>
               <linearGradient id="speedoArcGrad" x1="25" y1="120" x2="215" y2="120" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stop-color="#38bdf8"/>
