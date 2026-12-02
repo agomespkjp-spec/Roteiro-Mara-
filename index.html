@@ -513,6 +513,14 @@
   .scenery-strip.moving .scenery-layer {
     animation-play-state: running;
   }
+  .oncoming-car-flip {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scaleX(1);
+  }
+  .scenery-strip.volta .oncoming-car-flip {
+    transform: scaleX(-1);
+  }
   @keyframes sceneryScrollIda {
     0% { transform: translateX(0%); }
     100% { transform: translateX(-50%); }
@@ -887,24 +895,44 @@
 
         <!-- Linha de progresso -->
         <div class="track-wrapper">
-          <!-- Cenário em movimento atrás do carrinho (revezando um postinho e uma montanhinha) -->
+          <!-- Cenário em movimento atrás do carrinho (carrinho no sentido contrário -> poste -> poste) -->
           <div id="scenery-strip" class="scenery-strip" aria-hidden="true">
             <div class="scenery-layer scenery-alternating">
-              <svg viewBox="0 0 320 36" preserveAspectRatio="none" style="width:50%;height:100%;flex-shrink:0;">
-                <!-- Apenas 1 postinho bem na ponta esquerda do ciclo -->
-                <line x1="36" y1="36" x2="36" y2="10" stroke="rgba(255,255,255,0.75)" stroke-width="2"/>
-                <line x1="30" y1="13" x2="42" y2="13" stroke="rgba(255,255,255,0.75)" stroke-width="1.6" stroke-linecap="round"/>
-                <!-- Apenas 1 montanhinha/morrinho bem na ponta oposta do ciclo -->
-                <path d="M196 36 Q230 8 264 36 Z" fill="rgba(56, 189, 248, 0.28)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" stroke-linejoin="round"/>
-                <path d="M221 21 L230 13 L239 21 Q234 19 230 21 Q226 19 221 21 Z" fill="rgba(255,255,255,0.42)"/>
+              <svg viewBox="0 0 360 36" preserveAspectRatio="none" style="width:50%;height:100%;flex-shrink:0;">
+                <!-- 1. Carrinho no sentido contrário (apontando para a esquerda na Ida) -->
+                <g class="oncoming-car-flip">
+                  <path d="M68 31V26.5C68 25.4 67.1 24.5 66 24.5H62L57.5 19.5C56.8 18.7 55.8 18.2 54.7 18.2H45.8C44.4 18.2 43.1 19 42.5 20.2L40 24.5H37.5C35.7 24.5 34.3 25.9 34.3 27.7V31C34.3 32.1 35.2 33 36.3 33H39" fill="#fb923c" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M43 33H60" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" stroke-linecap="round"/>
+                  <path d="M59.5 24.5L56.2 20.6H51V24.5H59.5Z" fill="#0f172a"/>
+                  <path d="M49 24.5V20.6H45.4C44.7 20.6 44.1 21 43.8 21.6L42.2 24.5H49Z" fill="#0f172a"/>
+                  <rect x="34.8" y="26.5" width="2.8" height="2.3" rx="0.7" fill="#fef08a"/>
+                  <circle cx="61.5" cy="33.2" r="3.4" fill="#0f172a" stroke="rgba(255,255,255,0.9)" stroke-width="1.3"/>
+                  <circle cx="42" cy="33.2" r="3.4" fill="#0f172a" stroke="rgba(255,255,255,0.9)" stroke-width="1.3"/>
+                </g>
+                <!-- 2. Primeiro poste -->
+                <line x1="168" y1="36" x2="168" y2="10" stroke="rgba(255,255,255,0.78)" stroke-width="2"/>
+                <line x1="162" y1="13" x2="174" y2="13" stroke="rgba(255,255,255,0.78)" stroke-width="1.6" stroke-linecap="round"/>
+                <!-- 3. Segundo poste -->
+                <line x1="288" y1="36" x2="288" y2="10" stroke="rgba(255,255,255,0.78)" stroke-width="2"/>
+                <line x1="282" y1="13" x2="294" y2="13" stroke="rgba(255,255,255,0.78)" stroke-width="1.6" stroke-linecap="round"/>
               </svg>
-              <svg viewBox="0 0 320 36" preserveAspectRatio="none" style="width:50%;height:100%;flex-shrink:0;">
-                <!-- Apenas 1 postinho bem na ponta esquerda do ciclo -->
-                <line x1="36" y1="36" x2="36" y2="10" stroke="rgba(255,255,255,0.75)" stroke-width="2"/>
-                <line x1="30" y1="13" x2="42" y2="13" stroke="rgba(255,255,255,0.75)" stroke-width="1.6" stroke-linecap="round"/>
-                <!-- Apenas 1 montanhinha/morrinho bem na ponta oposta do ciclo -->
-                <path d="M196 36 Q230 8 264 36 Z" fill="rgba(56, 189, 248, 0.28)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" stroke-linejoin="round"/>
-                <path d="M221 21 L230 13 L239 21 Q234 19 230 21 Q226 19 221 21 Z" fill="rgba(255,255,255,0.42)"/>
+              <svg viewBox="0 0 360 36" preserveAspectRatio="none" style="width:50%;height:100%;flex-shrink:0;">
+                <!-- 1. Carrinho no sentido contrário (apontando para a esquerda na Ida) -->
+                <g class="oncoming-car-flip">
+                  <path d="M68 31V26.5C68 25.4 67.1 24.5 66 24.5H62L57.5 19.5C56.8 18.7 55.8 18.2 54.7 18.2H45.8C44.4 18.2 43.1 19 42.5 20.2L40 24.5H37.5C35.7 24.5 34.3 25.9 34.3 27.7V31C34.3 32.1 35.2 33 36.3 33H39" fill="#fb923c" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M43 33H60" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" stroke-linecap="round"/>
+                  <path d="M59.5 24.5L56.2 20.6H51V24.5H59.5Z" fill="#0f172a"/>
+                  <path d="M49 24.5V20.6H45.4C44.7 20.6 44.1 21 43.8 21.6L42.2 24.5H49Z" fill="#0f172a"/>
+                  <rect x="34.8" y="26.5" width="2.8" height="2.3" rx="0.7" fill="#fef08a"/>
+                  <circle cx="61.5" cy="33.2" r="3.4" fill="#0f172a" stroke="rgba(255,255,255,0.9)" stroke-width="1.3"/>
+                  <circle cx="42" cy="33.2" r="3.4" fill="#0f172a" stroke="rgba(255,255,255,0.9)" stroke-width="1.3"/>
+                </g>
+                <!-- 2. Primeiro poste -->
+                <line x1="168" y1="36" x2="168" y2="10" stroke="rgba(255,255,255,0.78)" stroke-width="2"/>
+                <line x1="162" y1="13" x2="174" y2="13" stroke="rgba(255,255,255,0.78)" stroke-width="1.6" stroke-linecap="round"/>
+                <!-- 3. Segundo poste -->
+                <line x1="288" y1="36" x2="288" y2="10" stroke="rgba(255,255,255,0.78)" stroke-width="2"/>
+                <line x1="282" y1="13" x2="294" y2="13" stroke="rgba(255,255,255,0.78)" stroke-width="1.6" stroke-linecap="round"/>
               </svg>
             </div>
           </div>
