@@ -479,62 +479,12 @@
     flex-direction: column;
     justify-content: center;
   }
-  .scenery-strip {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 88px;
-    height: 36px;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 2;
-    opacity: 0.35;
-    transition: opacity 0.4s ease;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  }
-  .scenery-strip.moving {
-    opacity: 0.92;
-  }
-  .scenery-layer {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 200%;
-    height: 100%;
-    display: flex;
-    will-change: transform;
-    animation: sceneryScrollIda 5.5s linear infinite;
-    animation-play-state: paused;
-  }
-  .scenery-strip.volta .scenery-layer {
-    animation-name: sceneryScrollVolta;
-  }
-  .scenery-strip.moving .scenery-layer {
-    animation-play-state: running;
-  }
-  .oncoming-car-flip {
-    transform-box: fill-box;
-    transform-origin: center;
-    transform: scaleX(1);
-  }
-  .scenery-strip.volta .oncoming-car-flip {
-    transform: scaleX(-1);
-  }
-  @keyframes sceneryScrollIda {
-    0% { transform: translateX(0%); }
-    100% { transform: translateX(-50%); }
-  }
-  @keyframes sceneryScrollVolta {
-    0% { transform: translateX(-50%); }
-    100% { transform: translateX(0%); }
-  }
   @keyframes carBounce {
     0%, 100% { margin-bottom: 0px; }
-    50% { margin-bottom: 1.5px; }
+    50% { margin-bottom: 2.5px; }
   }
   #car-svg.driving {
-    animation: carBounce 0.38s ease-in-out infinite;
+    animation: carBounce 0.36s ease-in-out infinite;
   }
   .car-marker {
     position: absolute;
@@ -790,7 +740,7 @@
     .icon-pill svg { width: 32px; height: 32px; }
     .endpoint-label { font-size: 12px; }
     .track-wrapper { height: 170px; }
-    .car-marker, .scenery-strip { bottom: 89px; }
+    .car-marker { bottom: 89px; }
     .bottom-stats-marker { top: 89px; }
     .bottom-stats-connector { height: 34px; }
     .city-tag { font-size: 11px; padding: 4px 10px; }
@@ -895,48 +845,6 @@
 
         <!-- Linha de progresso -->
         <div class="track-wrapper">
-          <!-- Cenário em movimento atrás do carrinho (carrinho no sentido contrário -> poste -> poste) -->
-          <div id="scenery-strip" class="scenery-strip" aria-hidden="true">
-            <div class="scenery-layer scenery-alternating">
-              <svg viewBox="0 0 360 36" preserveAspectRatio="none" style="width:50%;height:100%;flex-shrink:0;">
-                <!-- 1. Carrinho no sentido contrário (apontando para a esquerda na Ida) -->
-                <g class="oncoming-car-flip">
-                  <path d="M68 31V26.5C68 25.4 67.1 24.5 66 24.5H62L57.5 19.5C56.8 18.7 55.8 18.2 54.7 18.2H45.8C44.4 18.2 43.1 19 42.5 20.2L40 24.5H37.5C35.7 24.5 34.3 25.9 34.3 27.7V31C34.3 32.1 35.2 33 36.3 33H39" fill="#fb923c" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M43 33H60" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" stroke-linecap="round"/>
-                  <path d="M59.5 24.5L56.2 20.6H51V24.5H59.5Z" fill="#0f172a"/>
-                  <path d="M49 24.5V20.6H45.4C44.7 20.6 44.1 21 43.8 21.6L42.2 24.5H49Z" fill="#0f172a"/>
-                  <rect x="34.8" y="26.5" width="2.8" height="2.3" rx="0.7" fill="#fef08a"/>
-                  <circle cx="61.5" cy="33.2" r="3.4" fill="#0f172a" stroke="rgba(255,255,255,0.9)" stroke-width="1.3"/>
-                  <circle cx="42" cy="33.2" r="3.4" fill="#0f172a" stroke="rgba(255,255,255,0.9)" stroke-width="1.3"/>
-                </g>
-                <!-- 2. Primeiro poste -->
-                <line x1="168" y1="36" x2="168" y2="10" stroke="rgba(255,255,255,0.78)" stroke-width="2"/>
-                <line x1="162" y1="13" x2="174" y2="13" stroke="rgba(255,255,255,0.78)" stroke-width="1.6" stroke-linecap="round"/>
-                <!-- 3. Segundo poste -->
-                <line x1="288" y1="36" x2="288" y2="10" stroke="rgba(255,255,255,0.78)" stroke-width="2"/>
-                <line x1="282" y1="13" x2="294" y2="13" stroke="rgba(255,255,255,0.78)" stroke-width="1.6" stroke-linecap="round"/>
-              </svg>
-              <svg viewBox="0 0 360 36" preserveAspectRatio="none" style="width:50%;height:100%;flex-shrink:0;">
-                <!-- 1. Carrinho no sentido contrário (apontando para a esquerda na Ida) -->
-                <g class="oncoming-car-flip">
-                  <path d="M68 31V26.5C68 25.4 67.1 24.5 66 24.5H62L57.5 19.5C56.8 18.7 55.8 18.2 54.7 18.2H45.8C44.4 18.2 43.1 19 42.5 20.2L40 24.5H37.5C35.7 24.5 34.3 25.9 34.3 27.7V31C34.3 32.1 35.2 33 36.3 33H39" fill="#fb923c" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M43 33H60" stroke="rgba(255,255,255,0.88)" stroke-width="1.5" stroke-linecap="round"/>
-                  <path d="M59.5 24.5L56.2 20.6H51V24.5H59.5Z" fill="#0f172a"/>
-                  <path d="M49 24.5V20.6H45.4C44.7 20.6 44.1 21 43.8 21.6L42.2 24.5H49Z" fill="#0f172a"/>
-                  <rect x="34.8" y="26.5" width="2.8" height="2.3" rx="0.7" fill="#fef08a"/>
-                  <circle cx="61.5" cy="33.2" r="3.4" fill="#0f172a" stroke="rgba(255,255,255,0.9)" stroke-width="1.3"/>
-                  <circle cx="42" cy="33.2" r="3.4" fill="#0f172a" stroke="rgba(255,255,255,0.9)" stroke-width="1.3"/>
-                </g>
-                <!-- 2. Primeiro poste -->
-                <line x1="168" y1="36" x2="168" y2="10" stroke="rgba(255,255,255,0.78)" stroke-width="2"/>
-                <line x1="162" y1="13" x2="174" y2="13" stroke="rgba(255,255,255,0.78)" stroke-width="1.6" stroke-linecap="round"/>
-                <!-- 3. Segundo poste -->
-                <line x1="288" y1="36" x2="288" y2="10" stroke="rgba(255,255,255,0.78)" stroke-width="2"/>
-                <line x1="282" y1="13" x2="294" y2="13" stroke="rgba(255,255,255,0.78)" stroke-width="1.6" stroke-linecap="round"/>
-              </svg>
-            </div>
-          </div>
-
           <div id="car-marker" class="car-marker" style="left: 0%;">
             <div id="city-tag" class="city-tag">
               <span id="car-city-name">Águas Claras (DF)</span>
@@ -1152,10 +1060,6 @@ function applyDirectionUI() {
   if (carSvg) {
     carSvg.style.transform = isVolta ? "scaleX(-1)" : "scaleX(1)";
   }
-  const sceneryStrip = document.getElementById("scenery-strip");
-  if (sceneryStrip) {
-    sceneryStrip.classList.toggle("volta", isVolta);
-  }
 }
 
 function toggleDirection() {
@@ -1207,18 +1111,8 @@ function initSpeedometerDial() {
   }
 }
 
-function setCarMovingState(isMoving, speedKmh) {
-  const strip = document.getElementById("scenery-strip");
+function setCarMovingState(isMoving) {
   const carSvg = document.getElementById("car-svg");
-  if (strip) {
-    strip.classList.toggle("moving", isMoving);
-    if (isMoving) {
-      const clampedSpd = Math.max(10, Math.min(140, speedKmh || 60));
-      const cycleDur = (320 / clampedSpd).toFixed(2);
-      const layerEl = strip.querySelector(".scenery-alternating");
-      if (layerEl) layerEl.style.animationDuration = `${cycleDur}s`;
-    }
-  }
   if (carSvg) {
     carSvg.classList.toggle("driving", isMoving);
   }
@@ -1234,7 +1128,7 @@ function updateSpeedometerUI(kmh, statusMsg) {
   const needle = document.getElementById("speedo-needle-group");
   if (needle) needle.style.transform = `rotate(${angle.toFixed(1)}deg)`;
 
-  setCarMovingState(safeKmh >= 3, safeKmh);
+  setCarMovingState(safeKmh >= 3);
 
   if (statusMsg !== undefined) {
     const stEl = document.getElementById("speedo-status");
