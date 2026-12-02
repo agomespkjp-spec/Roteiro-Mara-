@@ -486,6 +486,15 @@
   #car-svg.driving {
     animation: carBounce 0.36s ease-in-out infinite;
   }
+  .car-headlight-beam,
+  .car-taillight-glow {
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  #car-svg.night-mode .car-headlight-beam,
+  #car-svg.night-mode .car-taillight-glow {
+    opacity: 1;
+  }
   .car-marker {
     position: absolute;
     bottom: 88px;
@@ -521,8 +530,9 @@
     margin: 1px 0 2px;
   }
   .car-marker svg {
-    width: 34px;
+    width: 90.9px;
     height: 23px;
+    overflow: visible;
   }
   .city-tag-pct {
     background: #0284c7;
@@ -684,6 +694,15 @@
     transform-origin: 120px 120px;
     transform: rotate(-110deg);
     transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #speedo-max-marker-group {
+    transform-origin: 120px 120px;
+    transform: rotate(-110deg);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    opacity: 0;
+  }
+  #speedo-max-marker-group.visible {
+    opacity: 1;
   }
   .speedo-digital {
     margin-top: 11px;
@@ -851,17 +870,47 @@
               <span id="car-city-pct" class="city-tag-pct">0,0%</span>
             </div>
             <div class="city-tag-connector" aria-hidden="true"></div>
-            <svg id="car-svg" viewBox="0 0 64 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Progresso do carro">
-              <path d="M8 25V18C8 16.3 9.3 15 11 15H17L24 7C25.1 5.7 26.7 5 28.4 5H42C44.2 5 46.2 6.2 47.2 8.1L51 15H55C57.8 15 60 17.2 60 20V25C60 26.7 58.7 28 57 28H53" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M19 28H45" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
-              <path d="M8 25C8 26.7 9.3 28 11 28H13" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
-              <path d="M21 15L26 9H34V15H21Z" fill="#0f172a"/>
-              <path d="M37 9H42.5C43.6 9 44.6 9.6 45.1 10.6L47.5 15H37V9Z" fill="#0f172a"/>
-              <rect x="55" y="18" width="4" height="3.5" rx="1" fill="#facc15"/>
-              <circle cx="18" cy="29" r="6" fill="#0f172a" stroke="#ffffff" stroke-width="2"/>
-              <circle cx="18" cy="29" r="2.2" fill="#cbd5e1"/>
-              <circle cx="48" cy="29" r="6" fill="#0f172a" stroke="#ffffff" stroke-width="2"/>
-              <circle cx="48" cy="29" r="2.2" fill="#cbd5e1"/>
+            <svg id="car-svg" viewBox="-12 0 154 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Progresso do SUV">
+              <defs>
+                <linearGradient id="headlightBeamGrad" x1="67" y1="18.5" x2="139" y2="21.5" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fef08a" stop-opacity="0.90"/>
+                  <stop offset="50%" stop-color="#fde047" stop-opacity="0.42"/>
+                  <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="taillightBeamGrad" x1="8" y1="18" x2="-10" y2="18" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ef4444" stop-opacity="0.88"/>
+                  <stop offset="60%" stop-color="#dc2626" stop-opacity="0.35"/>
+                  <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <!-- Facho de farol dianteiro dobrado (visível ao anoitecer / noite) -->
+              <polygon class="car-headlight-beam" points="67,16.5 139,8.5 139,30.5 67,20.2" fill="url(#headlightBeamGrad)"/>
+              <!-- Brilho da lanterna traseira vermelha (visível ao anoitecer / noite) -->
+              <polygon class="car-taillight-glow" points="8,15.5 -10,12.0 -10,23.5 8,19.8" fill="url(#taillightBeamGrad)"/>
+              <!-- Rack de teto do SUV -->
+              <path d="M16 3.5H39.5" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>
+              <line x1="19" y1="3.5" x2="19" y2="5.2" stroke="#e2e8f0" stroke-width="1.4"/>
+              <line x1="36.5" y1="3.5" x2="36.5" y2="5.2" stroke="#e2e8f0" stroke-width="1.4"/>
+              <!-- Carroceria SUV elevada com teto longo, traseira alta e capô robusto -->
+              <path d="M8 24.5V14.5C8 12.8 9.0 11.4 10.2 10.2L13.2 6.2C14.1 5.1 15.4 4.5 16.8 4.5H39.5C41.5 4.5 43.3 5.5 44.4 7.2L49.2 13.5H63.5C66.2 13.5 68 15.5 68 18.2V24.5C68 26.0 66.8 27.2 65.2 27.2H60.8" fill="#38bdf8" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Base elevada (vão livre do solo de SUV) -->
+              <path d="M25.5 27.2H45.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M8 24.5C8 26.0 9.1 27.2 10.6 27.2H11.5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+              <!-- Vinco do capô dianteiro -->
+              <path d="M50.2 15.8H62.5" stroke="rgba(255,255,255,0.58)" stroke-width="1.3" stroke-linecap="round"/>
+              <!-- 3 janelas laterais características de SUV (vigia traseira + porta traseira + dianteira) -->
+              <path d="M12.2 12.2L15.0 7.8H19.5V12.2H12.2Z" fill="#0f172a"/>
+              <rect x="21.8" y="7.8" width="9.2" height="4.4" rx="0.8" fill="#0f172a"/>
+              <path d="M33.3 7.8H39.5C40.5 7.8 41.4 8.3 42.0 9.1L44.5 12.2H33.3V7.8Z" fill="#0f172a"/>
+              <!-- Lanterna traseira vermelha alta de SUV -->
+              <rect x="7.4" y="14.5" width="3.6" height="5.2" rx="1" fill="#ef4444" stroke="#fca5a5" stroke-width="0.6"/>
+              <!-- Farol dianteiro afilado de SUV -->
+              <rect x="62.8" y="16.2" width="4.6" height="3.6" rx="1" fill="#facc15"/>
+              <!-- Rodas maiores de SUV com caixa de roda marcada -->
+              <circle cx="18.5" cy="28.5" r="6.8" fill="#0f172a" stroke="#ffffff" stroke-width="2.2"/>
+              <circle cx="18.5" cy="28.5" r="2.6" fill="#cbd5e1"/>
+              <circle cx="53.2" cy="28.5" r="6.8" fill="#0f172a" stroke="#ffffff" stroke-width="2.2"/>
+              <circle cx="53.2" cy="28.5" r="2.6" fill="#cbd5e1"/>
             </svg>
           </div>
 
@@ -921,6 +970,11 @@
               <path d="M 41.1 148.7 A 84 84 0 1 1 198.9 148.7" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="10" stroke-linecap="round"/>
               <path d="M 41.1 148.7 A 84 84 0 1 1 198.9 148.7" fill="none" stroke="url(#speedoArcGrad)" stroke-width="10" stroke-linecap="round"/>
               <g id="speedo-ticks"></g>
+              <!-- Marcador (setinha) da velocidade máxima alcançada -->
+              <g id="speedo-max-marker-group" aria-label="Velocidade máxima alcançada">
+                <polygon points="115.2,21.5 124.8,21.5 120,31.2" fill="#facc15" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="round"/>
+                <line x1="120" y1="31.2" x2="120" y2="37.5" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>
+              </g>
               <g id="speedo-needle-group">
                 <polygon points="116,122 120,42 124,122" fill="#ef4444" stroke="#ffffff" stroke-width="1"/>
                 <circle cx="120" cy="120" r="11" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
@@ -1018,10 +1072,12 @@ function loadDirectionState(dir) {
   try { manuals = JSON.parse(safeStorage.get(prefix + "manualDepartures") || "{}"); } catch (e) { manuals = {}; }
   let passed = parseInt(safeStorage.get(prefix + "passedUpToIndex") || "-1", 10);
   if (isNaN(passed)) passed = -1;
-  return { dep, manuals, passed };
+  let maxSpd = parseInt(safeStorage.get(prefix + "maxSpeedKmh") || "0", 10);
+  if (isNaN(maxSpd) || maxSpd < 0) maxSpd = 0;
+  return { dep, manuals, passed, maxSpd };
 }
 
-let { dep: startDeparture, manuals: manualDepartures, passed: passedUpToIndex } = loadDirectionState(direction);
+let { dep: startDeparture, manuals: manualDepartures, passed: passedUpToIndex, maxSpd: maxSpeedKmh } = loadDirectionState(direction);
 let watchId = null;
 let prevGpsFix = null;
 const SPEEDO_MAX_KMH = 180;
@@ -1058,7 +1114,7 @@ function applyDirectionUI() {
 
   const carSvg = document.getElementById("car-svg");
   if (carSvg) {
-    carSvg.style.transform = isVolta ? "scaleX(-1)" : "scaleX(1)";
+    carSvg.style.transform = isVolta ? "translateX(-18.1px) scaleX(-1)" : "translateX(18.1px) scaleX(1)";
   }
 }
 
@@ -1070,7 +1126,9 @@ function toggleDirection() {
   startDeparture = loaded.dep;
   manualDepartures = loaded.manuals;
   passedUpToIndex = loaded.passed;
+  maxSpeedKmh = loaded.maxSpd;
   applyDirectionUI();
+  syncMaxSpeedMarkerUI();
   renderTable();
 }
 
@@ -1118,6 +1176,18 @@ function setCarMovingState(isMoving) {
   }
 }
 
+function syncMaxSpeedMarkerUI() {
+  const safeMax = Math.max(0, Math.round(maxSpeedKmh || 0));
+
+  const maxMarker = document.getElementById("speedo-max-marker-group");
+  if (maxMarker) {
+    const clampedMax = Math.min(SPEEDO_MAX_KMH, safeMax);
+    const maxAngle = -110 + (clampedMax / SPEEDO_MAX_KMH) * 220;
+    maxMarker.style.transform = `rotate(${maxAngle.toFixed(1)}deg)`;
+    maxMarker.classList.toggle("visible", safeMax > 0);
+  }
+}
+
 function updateSpeedometerUI(kmh, statusMsg) {
   const safeKmh = Math.max(0, Math.round(kmh || 0));
   const kmhEl = document.getElementById("speedo-kmh");
@@ -1127,6 +1197,12 @@ function updateSpeedometerUI(kmh, statusMsg) {
   const angle = -110 + (clamped / SPEEDO_MAX_KMH) * 220;
   const needle = document.getElementById("speedo-needle-group");
   if (needle) needle.style.transform = `rotate(${angle.toFixed(1)}deg)`;
+
+  if (safeKmh > maxSpeedKmh) {
+    maxSpeedKmh = safeKmh;
+    saveState();
+  }
+  syncMaxSpeedMarkerUI();
 
   setCarMovingState(safeKmh >= 3);
 
@@ -1275,6 +1351,7 @@ function saveState() {
   safeStorage.set(prefix + "startDeparture", startDeparture);
   safeStorage.set(prefix + "manualDepartures", JSON.stringify(manualDepartures));
   safeStorage.set(prefix + "passedUpToIndex", String(passedUpToIndex));
+  safeStorage.set(prefix + "maxSpeedKmh", String(maxSpeedKmh));
 }
 
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -1486,7 +1563,9 @@ function resetAll() {
   startDeparture = "05:00";
   manualDepartures = {};
   passedUpToIndex = -1;
+  maxSpeedKmh = 0;
   saveState();
+  syncMaxSpeedMarkerUI();
   renderTable();
   updateProgressGraphic();
 }
@@ -1494,8 +1573,21 @@ function resetAll() {
 window.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveState(); });
 window.addEventListener("pagehide", saveState);
 
+function updateCarHeadlightByTime() {
+  const carSvg = document.getElementById("car-svg");
+  if (!carSvg) return;
+  const now = new Date();
+  const minsOfDay = now.getHours() * 60 + now.getMinutes();
+  // Ao anoitecer / período noturno: das 18:00 (1080 min) até 05:59 (359 min)
+  const isDuskOrNight = (minsOfDay >= 18 * 60 || minsOfDay < 6 * 60);
+  carSvg.classList.toggle("night-mode", isDuskOrNight);
+}
+
 initSpeedometerDial();
+syncMaxSpeedMarkerUI();
 applyDirectionUI();
+updateCarHeadlightByTime();
+setInterval(updateCarHeadlightByTime, 30000);
 renderTable();
 toggleGPS();
 </script>
