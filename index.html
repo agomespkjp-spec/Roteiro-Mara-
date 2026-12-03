@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Roteiro Maraú">
-<title>Roteiro GPS: Águas Claras (DF) → Maraú (BA)</title>
+<meta name="apple-mobile-web-app-title" content="Roteiro Barra Grande / Maraú">
+<title>Roteiro GPS: Águas Claras (DF) → Barra Grande / Maraú (BA)</title>
 <style>
   :root {
     --primary: #1f4e78;
@@ -48,9 +48,6 @@
     padding-bottom: 24px;
   }
 
-  /* =========================================================
-     PÁGINA 1: ROTEIRO (RESPONSIVO CELULAR / TABLET / DESKTOP)
-     ========================================================= */
   .page-container {
     width: 100%;
     max-width: 920px;
@@ -95,7 +92,7 @@
   .segmented-tabs {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 1fr;
     background: rgba(255, 255, 255, 0.14);
     border-radius: 12px;
     padding: 3px;
@@ -180,17 +177,6 @@
     white-space: nowrap;
   }
   .btn-gps.active { background: var(--gps-active); }
-  .btn-reset {
-    background: #edf2f7;
-    color: var(--primary);
-    border: 1px solid #cbd5e0;
-    border-radius: 6px;
-    padding: 5px 8px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-  }
   .gps-banner {
     display: none;
     padding: 5px 12px;
@@ -351,13 +337,8 @@
     cursor: pointer;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   }
-  .btn-reset-bottom:active {
-    background: #e2e8f0;
-  }
+  .btn-reset-bottom:active { background: #e2e8f0; }
 
-  /* =========================================================
-     PÁGINA 2: ESTATÍSTICA (COMPACTA E ADAPTÁVEL A QUALQUER TELA)
-     ========================================================= */
   #page-estatistica {
     display: none;
     min-height: calc(100dvh - 118px);
@@ -379,37 +360,6 @@
     background-size: 24px 24px;
     pointer-events: none;
   }
-  .stats-topbar {
-    padding-top: calc(env(safe-area-inset-top, 20px) + 10px) !important;
-    padding-left: calc(env(safe-area-inset-left, 0px) + 14px) !important;
-    padding-right: calc(env(safe-area-inset-right, 0px) + 14px) !important;
-    padding-bottom: 4px;
-    display: flex;
-    align-items: center;
-    position: relative;
-    z-index: 5;
-    max-width: 920px;
-    width: 100%;
-    margin: 0 auto;
-  }
-  .btn-back {
-    background: rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    border-radius: 9px;
-    padding: 6px 12px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .btn-back:active { background: rgba(255, 255, 255, 0.25); }
-
   .stats-canvas {
     flex: 1;
     display: flex;
@@ -459,10 +409,7 @@
     justify-content: center;
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.20);
   }
-  .icon-pill svg {
-    width: 26px;
-    height: 26px;
-  }
+  .icon-pill svg { width: 26px; height: 26px; }
   .endpoint-label {
     font-size: 10.5px;
     font-weight: 800;
@@ -480,11 +427,14 @@
     justify-content: center;
   }
   @keyframes carBounce {
-    0%, 100% { margin-bottom: 0px; }
-    50% { margin-bottom: 2.5px; }
+    0%, 100% { translate: 0 0px; }
+    50% { translate: 0 -2.5px; }
   }
   #car-svg.driving {
-    animation: carBounce 0.36s ease-in-out infinite;
+    animation-name: carBounce;
+    animation-duration: var(--car-bounce-duration, 0.36s);
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
   }
   .car-headlight-beam,
   .car-taillight-glow {
@@ -604,7 +554,6 @@
     gap: 16px;
     margin-top: 10px;
   }
-
   .next-city-card {
     background: rgba(15, 23, 42, 0.72);
     border: 1px solid rgba(56, 189, 248, 0.38);
@@ -668,7 +617,6 @@
     font-weight: 800;
   }
 
-  /* Velocímetro Analógico + Digital Ampliados Proporcionalmente (~1.42x) */
   .speedometer-section {
     padding-top: 16px;
     border-top: 1px solid rgba(255, 255, 255, 0.16);
@@ -701,9 +649,7 @@
     transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
     opacity: 0;
   }
-  #speedo-max-marker-group.visible {
-    opacity: 1;
-  }
+  #speedo-max-marker-group.visible { opacity: 1; }
   .speedo-digital {
     margin-top: 11px;
     display: flex;
@@ -741,7 +687,266 @@
     text-align: center;
   }
 
-  /* Tablet e Computador (>= 680px): layout lado a lado ainda mais compacto e elegante */
+  #page-radar {
+    display: none;
+    min-height: calc(100dvh - 118px);
+    background:
+      radial-gradient(circle at 18% 15%, rgba(239, 68, 68, 0.20) 0%, transparent 45%),
+      radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.18) 0%, transparent 48%),
+      linear-gradient(160deg, #0f172a 0%, #1e293b 52%, #0f172a 100%);
+    flex-direction: column;
+    position: relative;
+    overflow-x: hidden;
+  }
+  #page-radar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+  }
+  .radar-canvas {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 18px 14px 28px;
+    position: relative;
+    z-index: 5;
+    max-width: 560px;
+    width: 100%;
+    margin: 0 auto;
+    gap: 14px;
+  }
+  .radar-hero-card {
+    width: 100%;
+    background: rgba(15, 23, 42, 0.84);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1.5px solid rgba(56, 189, 248, 0.35);
+    border-radius: 22px;
+    padding: 18px 16px 20px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+  }
+  .radar-hero-card.alert-warn {
+    border-color: #f59e0b;
+    box-shadow: 0 0 24px rgba(245, 158, 11, 0.35);
+  }
+  @keyframes radarDangerPulse {
+    0%, 100% { box-shadow: 0 0 22px rgba(239, 68, 68, 0.45); border-color: #ef4444; }
+    50% { box-shadow: 0 0 36px rgba(239, 68, 68, 0.85); border-color: #fca5a5; }
+  }
+  .radar-hero-card.alert-danger {
+    background: rgba(69, 10, 10, 0.88);
+    animation: radarDangerPulse 1s infinite ease-in-out;
+  }
+  .radar-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .radar-controls-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .radar-count-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.16);
+    color: #bbf7d0;
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    font-variant-numeric: tabular-nums;
+  }
+  .radar-badge-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+  }
+  .radar-hero-card.alert-warn .radar-badge-status {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+    border-color: #f59e0b;
+  }
+  .radar-hero-card.alert-danger .radar-badge-status {
+    background: #ef4444;
+    color: #ffffff;
+    border-color: #fecaca;
+  }
+  .btn-radar-sound {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .btn-radar-sound.active {
+    background: rgba(34, 197, 94, 0.25);
+    border-color: #4ade80;
+    color: #bbf7d0;
+  }
+  .vibrate-switch-btn {
+    background: rgba(255, 255, 255, 0.10);
+    color: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 999px;
+    padding: 4px 8px 4px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .vibrate-switch-btn.active {
+    background: rgba(34, 197, 94, 0.22);
+    border-color: rgba(74, 222, 128, 0.65);
+    color: #dcfce7;
+  }
+  .vibrate-pill-track {
+    width: 28px;
+    height: 16px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.42);
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    transition: background-color 0.22s ease;
+  }
+  .vibrate-switch-btn.active .vibrate-pill-track { background: #22c55e; }
+  .vibrate-pill-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .vibrate-switch-btn.active .vibrate-pill-thumb { transform: translateX(12px); }
+
+  .radar-main-display {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .speed-limit-sign {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 7px solid #dc2626;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    font-variant-numeric: tabular-nums;
+  }
+  .speed-limit-num {
+    font-size: 25px;
+    font-weight: 900;
+    color: #0f172a;
+    line-height: 1;
+    letter-spacing: -0.5px;
+  }
+  .speed-limit-unit {
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #334155;
+    margin-top: 1px;
+  }
+  .radar-next-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .radar-next-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.25;
+    margin-bottom: 4px;
+  }
+  .radar-next-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.78);
+    line-height: 1.3;
+  }
+  .radar-metrics-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .radar-metric-box {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .radar-metric-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: #94a3b8;
+  }
+  .radar-metric-val {
+    font-size: 19px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+  .radar-footnote {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.65);
+    text-align: center;
+    line-height: 1.4;
+    padding: 0 8px;
+  }
+
   @media (min-width: 680px) {
     .table-wrap { margin: 12px auto; }
     thead th { font-size: 11px; padding: 10px 6px; }
@@ -791,23 +996,21 @@
 </head>
 <body>
 
-<!-- ==================== CABEÇALHO FIXO COM ALTERNÂNCIA ==================== -->
 <header>
   <div class="header-inner">
     <div class="header-info">
-      <h1 id="route-title">Águas Claras (DF) → Maraú (BA)</h1>
-      <p>1.391 km • 35 paradas/referências • Passagem direta (~19h33)</p>
+      <h1 id="route-title">Águas Claras (DF) → Barra Grande / Maraú (BA)</h1>
+      <p>1.455 km • 35 paradas/referências • Viagem estimada (~20h23)</p>
     </div>
     <div class="segmented-tabs" role="tablist" aria-label="Alternar visualização">
       <button type="button" id="tab-roteiro" class="seg-tab active" role="tab" aria-selected="true" onclick="openRoteiro(event)">Roteiro</button>
       <button type="button" id="tab-estatistica" class="seg-tab" role="tab" aria-selected="false" onclick="openEstatistica(event)">Estatística</button>
+      <button type="button" id="tab-radar" class="seg-tab" role="tab" aria-selected="false" onclick="openRadar(event)">Radar</button>
     </div>
   </div>
 </header>
 
-<!-- ==================== PÁGINA 1: ROTEIRO ==================== -->
 <div id="page-roteiro">
-
   <div class="page-container">
     <div class="toolbar">
       <span id="status-text">0 de 35 (0,0%)</span>
@@ -841,7 +1044,7 @@
     <div class="legend">
       • <strong>Ativar GPS / Marcação Manual:</strong> monitora sua localização em tempo real (requer HTTPS) ou <strong>toque no nome/número da cidade</strong> para marcar sua passagem manualmente.<br>
       • <strong>Duração:</strong> somatório contínuo das horas de viagem; zera sempre que você editar manualmente o horário de <strong>Saída</strong> de uma cidade intermediária.<br>
-      • <strong>Botão Zerar:</strong> limpa o progresso do GPS e restaura o horário inicial para <code>05:00</code>.
+      • <strong>Botão Zerar:</strong> limpa o progresso do GPS e restaura o horário inicial para <code>04:30</code>.
     </div>
 
     <div class="bottom-reset-wrap">
@@ -850,19 +1053,15 @@
   </div>
 </div>
 
-<!-- ==================== PÁGINA 2: ESTATÍSTICA ==================== -->
 <div id="page-estatistica">
-
   <div class="stats-canvas">
     <div class="journey-card">
       <div class="journey-visual">
-        <!-- Início -->
         <div class="endpoint-node">
           <div id="start-icon-pill" class="icon-pill"></div>
           <span id="start-endpoint-label" class="endpoint-label">&nbsp;</span>
         </div>
 
-        <!-- Linha de progresso -->
         <div class="track-wrapper">
           <div id="car-marker" class="car-marker" style="left: 0%;">
             <div id="city-tag" class="city-tag">
@@ -883,30 +1082,20 @@
                   <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
                 </linearGradient>
               </defs>
-              <!-- Facho de farol dianteiro dobrado (visível ao anoitecer / noite) -->
               <polygon class="car-headlight-beam" points="67,16.5 139,8.5 139,30.5 67,20.2" fill="url(#headlightBeamGrad)"/>
-              <!-- Brilho da lanterna traseira vermelha (visível ao anoitecer / noite) -->
               <polygon class="car-taillight-glow" points="8,15.5 -10,12.0 -10,23.5 8,19.8" fill="url(#taillightBeamGrad)"/>
-              <!-- Rack de teto do SUV -->
               <path d="M16 3.5H39.5" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>
               <line x1="19" y1="3.5" x2="19" y2="5.2" stroke="#e2e8f0" stroke-width="1.4"/>
               <line x1="36.5" y1="3.5" x2="36.5" y2="5.2" stroke="#e2e8f0" stroke-width="1.4"/>
-              <!-- Carroceria SUV elevada com teto longo, traseira alta e capô robusto -->
               <path d="M8 24.5V14.5C8 12.8 9.0 11.4 10.2 10.2L13.2 6.2C14.1 5.1 15.4 4.5 16.8 4.5H39.5C41.5 4.5 43.3 5.5 44.4 7.2L49.2 13.5H63.5C66.2 13.5 68 15.5 68 18.2V24.5C68 26.0 66.8 27.2 65.2 27.2H60.8" fill="#38bdf8" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Base elevada (vão livre do solo de SUV) -->
               <path d="M25.5 27.2H45.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
               <path d="M8 24.5C8 26.0 9.1 27.2 10.6 27.2H11.5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
-              <!-- Vinco do capô dianteiro -->
               <path d="M50.2 15.8H62.5" stroke="rgba(255,255,255,0.58)" stroke-width="1.3" stroke-linecap="round"/>
-              <!-- 3 janelas laterais características de SUV (vigia traseira + porta traseira + dianteira) -->
               <path d="M12.2 12.2L15.0 7.8H19.5V12.2H12.2Z" fill="#0f172a"/>
               <rect x="21.8" y="7.8" width="9.2" height="4.4" rx="0.8" fill="#0f172a"/>
               <path d="M33.3 7.8H39.5C40.5 7.8 41.4 8.3 42.0 9.1L44.5 12.2H33.3V7.8Z" fill="#0f172a"/>
-              <!-- Lanterna traseira vermelha alta de SUV -->
               <rect x="7.4" y="14.5" width="3.6" height="5.2" rx="1" fill="#ef4444" stroke="#fca5a5" stroke-width="0.6"/>
-              <!-- Farol dianteiro afilado de SUV -->
               <rect x="62.8" y="16.2" width="4.6" height="3.6" rx="1" fill="#facc15"/>
-              <!-- Rodas maiores de SUV com caixa de roda marcada -->
               <circle cx="18.5" cy="28.5" r="6.8" fill="#0f172a" stroke="#ffffff" stroke-width="2.2"/>
               <circle cx="18.5" cy="28.5" r="2.6" fill="#cbd5e1"/>
               <circle cx="53.2" cy="28.5" r="6.8" fill="#0f172a" stroke="#ffffff" stroke-width="2.2"/>
@@ -921,13 +1110,12 @@
           <div id="bottom-stats-marker" class="bottom-stats-marker" style="left: 0%;">
             <div class="bottom-stats-connector" aria-hidden="true"></div>
             <div id="bottom-stats-pill" class="bottom-stats-pill">
-              <span id="stat-rem" class="stat-rem">19h33 / 1.391 km</span>
+              <span id="stat-rem" class="stat-rem">20h23 / 1.455 km</span>
               <span class="stat-rem-label">restantes</span>
             </div>
           </div>
         </div>
 
-        <!-- Final -->
         <div class="endpoint-node">
           <div id="end-icon-pill" class="icon-pill"></div>
           <span id="end-endpoint-label" class="endpoint-label">Maraú-BA</span>
@@ -935,26 +1123,11 @@
       </div>
 
       <div class="stats-grid">
-        <!-- Próximas 3 cidades -->
         <div class="next-city-card">
           <span class="next-city-caption">Próximas 3 cidades</span>
-          <div id="next-cities-list" class="next-cities-list">
-            <div class="next-city-row">
-              <span class="next-city-name">1. Planaltina (DF)</span>
-              <span class="next-city-dist-badge">58 km</span>
-            </div>
-            <div class="next-city-row secondary">
-              <span class="next-city-name">2. Formosa (GO)</span>
-              <span class="next-city-dist-badge">93 km</span>
-            </div>
-            <div class="next-city-row secondary">
-              <span class="next-city-name">3. Bezerra (GO)</span>
-              <span class="next-city-dist-badge">129 km</span>
-            </div>
-          </div>
+          <div id="next-cities-list" class="next-cities-list"></div>
         </div>
 
-        <!-- Velocímetro Real -->
         <div class="speedometer-section">
           <div class="speedo-box">
             <svg class="speedo-svg" viewBox="0 0 240 156" xmlns="http://www.w3.org/2000/svg" aria-label="Velocímetro">
@@ -970,7 +1143,6 @@
               <path d="M 41.1 148.7 A 84 84 0 1 1 198.9 148.7" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="10" stroke-linecap="round"/>
               <path d="M 41.1 148.7 A 84 84 0 1 1 198.9 148.7" fill="none" stroke="url(#speedoArcGrad)" stroke-width="10" stroke-linecap="round"/>
               <g id="speedo-ticks"></g>
-              <!-- Marcador (setinha) da velocidade máxima alcançada -->
               <g id="speedo-max-marker-group" aria-label="Velocidade máxima alcançada">
                 <polygon points="115.2,21.5 124.8,21.5 120,31.2" fill="#facc15" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="round"/>
                 <line x1="120" y1="31.2" x2="120" y2="37.5" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>
@@ -995,10 +1167,72 @@
   </div>
 </div>
 
-<script>
-const idaStops = [{"ordem": 1, "cidade": "Águas Claras (DF)", "minsToNext": 45, "distAcum": 0.0, "pctViagem": 0.0, "lat": -15.8347, "lon": -48.0267}, {"ordem": 2, "cidade": "Planaltina (DF)", "minsToNext": 25, "distAcum": 58.0, "pctViagem": 4.2, "lat": -15.6167, "lon": -47.65}, {"ordem": 3, "cidade": "Formosa (GO)", "minsToNext": 26, "distAcum": 92.6, "pctViagem": 6.7, "lat": -15.5372, "lon": -47.3342}, {"ordem": 4, "cidade": "Bezerra (GO)", "minsToNext": 33, "distAcum": 128.6, "pctViagem": 9.2, "lat": -15.3519, "lon": -47.1636}, {"ordem": 5, "cidade": "Vila Boa (GO)", "minsToNext": 31, "distAcum": 173.6, "pctViagem": 12.5, "lat": -15.0389, "lon": -47.0589}, {"ordem": 6, "cidade": "Flores de Goiás (GO)", "minsToNext": 45, "distAcum": 215.6, "pctViagem": 15.5, "lat": -14.4486, "lon": -47.0503}, {"ordem": 7, "cidade": "Alvorada do Norte (GO)", "minsToNext": 10, "distAcum": 271.6, "pctViagem": 19.5, "lat": -14.4806, "lon": -46.4919}, {"ordem": 8, "cidade": "Simolândia (GO)", "minsToNext": 20, "distAcum": 282.1, "pctViagem": 20.3, "lat": -14.4744, "lon": -46.4833}, {"ordem": 9, "cidade": "Iaciara (GO)", "minsToNext": 20, "distAcum": 307.1, "pctViagem": 22.1, "lat": -14.0958, "lon": -46.6317}, {"ordem": 10, "cidade": "Posse (GO)", "minsToNext": 27, "distAcum": 329.1, "pctViagem": 23.7, "lat": -14.0931, "lon": -46.3694}, {"ordem": 11, "cidade": "Posto Rosário (BA)", "minsToNext": 98, "distAcum": 359.6, "pctViagem": 25.9, "lat": -13.9214, "lon": -46.1558}, {"ordem": 12, "cidade": "Arrojado (BA)", "minsToNext": 37, "distAcum": 504.6, "pctViagem": 36.3, "lat": -13.3853, "lon": -44.8967}, {"ordem": 13, "cidade": "Correntina (BA)", "minsToNext": 49, "distAcum": 558.6, "pctViagem": 40.2, "lat": -13.3433, "lon": -44.6367}, {"ordem": 14, "cidade": "Santa Maria da Vitória (BA)", "minsToNext": 7, "distAcum": 613.8, "pctViagem": 44.1, "lat": -13.3947, "lon": -44.1886}, {"ordem": 15, "cidade": "São Félix do Coribe (BA)", "minsToNext": 77, "distAcum": 617.3, "pctViagem": 44.4, "lat": -13.4017, "lon": -44.1972}, {"ordem": 16, "cidade": "Bom Jesus da Lapa (BA)", "minsToNext": 56, "distAcum": 707.0, "pctViagem": 50.8, "lat": -13.255, "lon": -43.4181}, {"ordem": 17, "cidade": "Riacho de Santana (BA)", "minsToNext": 32, "distAcum": 773.5, "pctViagem": 55.6, "lat": -13.6092, "lon": -42.9389}, {"ordem": 18, "cidade": "Igaporã (BA)", "minsToNext": 34, "distAcum": 811.0, "pctViagem": 58.3, "lat": -13.7706, "lon": -42.7167}, {"ordem": 19, "cidade": "Caetité (BA)", "minsToNext": 40, "distAcum": 849.4, "pctViagem": 61.1, "lat": -14.0694, "lon": -42.475}, {"ordem": 20, "cidade": "Ibiassucê (BA)", "minsToNext": 53, "distAcum": 893.4, "pctViagem": 64.3, "lat": -14.2533, "lon": -42.2439}, {"ordem": 21, "cidade": "Brumado (BA)", "minsToNext": 35, "distAcum": 949.4, "pctViagem": 68.3, "lat": -14.2036, "lon": -41.6653}, {"ordem": 22, "cidade": "Aracatu (BA)", "minsToNext": 37, "distAcum": 988.4, "pctViagem": 71.1, "lat": -14.4264, "lon": -41.4606}, {"ordem": 23, "cidade": "Tanhaçu (BA)", "minsToNext": 15, "distAcum": 1030.4, "pctViagem": 74.1, "lat": -14.0214, "lon": -41.2481}, {"ordem": 24, "cidade": "Sussuarana (BA)", "minsToNext": 22, "distAcum": 1048.4, "pctViagem": 75.4, "lat": -13.9456, "lon": -41.1233}, {"ordem": 25, "cidade": "Contendas do Sincorá (BA)", "minsToNext": 41, "distAcum": 1074.4, "pctViagem": 77.3, "lat": -13.7653, "lon": -41.0389}, {"ordem": 26, "cidade": "Maracás (BA)", "minsToNext": 43, "distAcum": 1136.4, "pctViagem": 81.7, "lat": -13.4411, "lon": -40.4308}, {"ordem": 27, "cidade": "Manoel Vitorino (BA)", "minsToNext": 35, "distAcum": 1184.4, "pctViagem": 85.2, "lat": -14.1447, "lon": -40.2389}, {"ordem": 28, "cidade": "Jequié (BA)", "minsToNext": 26, "distAcum": 1223.6, "pctViagem": 88.0, "lat": -13.8578, "lon": -40.0836}, {"ordem": 29, "cidade": "Jitaúna (BA)", "minsToNext": 25, "distAcum": 1252.1, "pctViagem": 90.0, "lat": -14.0219, "lon": -39.8781}, {"ordem": 30, "cidade": "Ipiaú (BA)", "minsToNext": 14, "distAcum": 1278.3, "pctViagem": 91.9, "lat": -14.1372, "lon": -39.7339}, {"ordem": 31, "cidade": "Barra do Rocha (BA)", "minsToNext": 16, "distAcum": 1294.8, "pctViagem": 93.1, "lat": -14.2122, "lon": -39.6011}, {"ordem": 32, "cidade": "Ubatã (BA)", "minsToNext": 18, "distAcum": 1313.4, "pctViagem": 94.5, "lat": -14.2139, "lon": -39.5228}, {"ordem": 33, "cidade": "Ubaitaba (BA)", "minsToNext": 40, "distAcum": 1336.4, "pctViagem": 96.1, "lat": -14.3131, "lon": -39.3231}, {"ordem": 34, "cidade": "Taboquinhas (BA)", "minsToNext": 41, "distAcum": 1362.4, "pctViagem": 98.0, "lat": -14.3497, "lon": -39.1764}, {"ordem": 35, "cidade": "Maraú (BA)", "minsToNext": 0, "distAcum": 1390.5, "pctViagem": 100.0, "lat": -14.1031, "lon": -39.0147}];
+<div id="page-radar">
+  <div class="radar-canvas">
+    <div id="radar-hero-card" class="radar-hero-card">
+      <div class="radar-hero-top">
+        <span id="radar-status-badge" class="radar-badge-status">● Próximo Radar</span>
+        <span id="radar-updated-count" class="radar-count-pill">0 radares atualizados</span>
+        <div class="radar-controls-group">
+          <button type="button" id="btn-radar-vibrate" class="vibrate-switch-btn active" role="switch" aria-checked="true" aria-label="Ativar ou desativar alerta por vibração" onclick="toggleRadarVibrate()">
+            <span>Vibração</span>
+            <span class="vibrate-pill-track" aria-hidden="true">
+              <span class="vibrate-pill-thumb"></span>
+            </span>
+          </button>
+          <button type="button" id="btn-radar-sound" class="btn-radar-sound" onclick="toggleRadarSound()">
+            <span id="radar-sound-icon">🔇</span>
+            <span id="radar-sound-label">Som: Off</span>
+          </button>
+        </div>
+      </div>
 
-const GPS_TRIGGER_RADIUS_KM = 12.0;
+      <div class="radar-main-display">
+        <div class="speed-limit-sign" aria-label="Limite de velocidade do radar">
+          <span id="radar-next-limit" class="speed-limit-num">--</span>
+          <span class="speed-limit-unit">km/h</span>
+        </div>
+        <div class="radar-next-info">
+          <div id="radar-next-title" class="radar-next-title">Atualizando base de radares...</div>
+          <div id="radar-next-sub" class="radar-next-sub">Fonte: github.com/Murkiriel/pardal (DF, GO, BA)</div>
+        </div>
+      </div>
+
+      <div class="radar-metrics-row">
+        <div class="radar-metric-box">
+          <span class="radar-metric-label">Distância até o radar</span>
+          <span id="radar-next-dist" class="radar-metric-val">--</span>
+        </div>
+        <div class="radar-metric-box">
+          <span class="radar-metric-label">Sua velocidade (GPS)</span>
+          <span id="radar-current-speed" class="radar-metric-val">0 km/h</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="radar-sync-info" class="radar-footnote">
+      Base Murkiriel/pardal sincronizada a cada carregamento da página • Alerta a <strong>2,0 km</strong> e reforçado a <strong>1,5 km</strong> acima do limite.
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_PREFIX = "marau_gps_";
+const DEFAULT_DEPARTURE = "04:30";
+const IDA_TITLE = "Águas Claras (DF) → Barra Grande / Maraú (BA)";
+const VOLTA_TITLE = "Barra Grande / Maraú (BA) → Águas Claras (DF)";
+const ORIGIN_CITY = "Águas Claras (DF)";
+const DEST_CITY = "Barra Grande / Península de Maraú (BA)";
+const DEST_SHORT = "Maraú-BA";
+const CORRIDOR_MAX_KM = 25.0;
+const GPS_TRIGGER_RADIUS_KM = 10.0;
+const PARDAL_STATES = ["DF", "GO", "BA"];
+const PARDAL_RAW_BASE = "https://raw.githubusercontent.com/Murkiriel/pardal/main/estados";
+
+const idaStops = [{"ordem": 1, "cidade": "Águas Claras (DF)", "minsToNext": 18, "distAcum": 0.0, "pctViagem": 0.0, "lat": -15.8348, "lon": -48.0268}, {"ordem": 2, "cidade": "Plano Piloto / Brasília (DF)", "minsToNext": 28, "distAcum": 22.0, "pctViagem": 1.5, "lat": -15.7939, "lon": -47.8828}, {"ordem": 3, "cidade": "Planaltina (DF)", "minsToNext": 26, "distAcum": 62.0, "pctViagem": 4.3, "lat": -15.6175, "lon": -47.6581}, {"ordem": 4, "cidade": "Formosa (GO)", "minsToNext": 52, "distAcum": 98.0, "pctViagem": 6.7, "lat": -15.5372, "lon": -47.3342}, {"ordem": 5, "cidade": "Bezerra / Vila Boa (GO)", "minsToNext": 42, "distAcum": 168.0, "pctViagem": 11.5, "lat": -15.0258, "lon": -47.0589}, {"ordem": 6, "cidade": "Alvorada do Norte (GO)", "minsToNext": 22, "distAcum": 226.0, "pctViagem": 15.5, "lat": -14.4806, "lon": -46.4919}, {"ordem": 7, "cidade": "Simolândia (GO)", "minsToNext": 24, "distAcum": 255.0, "pctViagem": 17.5, "lat": -14.4739, "lon": -46.4811}, {"ordem": 8, "cidade": "Posse (GO)", "minsToNext": 48, "distAcum": 288.0, "pctViagem": 19.8, "lat": -14.0928, "lon": -46.3694}, {"ordem": 9, "cidade": "Rosário (BA)", "minsToNext": 58, "distAcum": 355.0, "pctViagem": 24.4, "lat": -13.9417, "lon": -45.8819}, {"ordem": 10, "cidade": "Roda Velha (BA)", "minsToNext": 54, "distAcum": 438.0, "pctViagem": 30.1, "lat": -12.785, "lon": -45.9367}, {"ordem": 11, "cidade": "Luís Eduardo Magalhães (BA)", "minsToNext": 56, "distAcum": 515.0, "pctViagem": 35.4, "lat": -12.0967, "lon": -45.7969}, {"ordem": 12, "cidade": "Barreiras (BA)", "minsToNext": 42, "distAcum": 608.0, "pctViagem": 41.8, "lat": -12.1483, "lon": -44.9925}, {"ordem": 13, "cidade": "São Desidério (BA)", "minsToNext": 46, "distAcum": 645.0, "pctViagem": 44.3, "lat": -12.3611, "lon": -44.9733}, {"ordem": 14, "cidade": "Catolândia (BA)", "minsToNext": 38, "distAcum": 692.0, "pctViagem": 47.6, "lat": -12.0631, "lon": -44.8414}, {"ordem": 15, "cidade": "Santa Maria da Vitória (BA)", "minsToNext": 24, "distAcum": 745.0, "pctViagem": 51.2, "lat": -13.3947, "lon": -44.1886}, {"ordem": 16, "cidade": "São Félix do Coribe (BA)", "minsToNext": 36, "distAcum": 750.0, "pctViagem": 51.5, "lat": -13.4017, "lon": -44.1972}, {"ordem": 17, "cidade": "Bom Jesus da Lapa (BA)", "minsToNext": 44, "distAcum": 795.0, "pctViagem": 54.6, "lat": -13.255, "lon": -43.4181}, {"ordem": 18, "cidade": "Riacho de Santana (BA)", "minsToNext": 34, "distAcum": 855.0, "pctViagem": 58.8, "lat": -13.6092, "lon": -42.9389}, {"ordem": 19, "cidade": "Igaporã (BA)", "minsToNext": 32, "distAcum": 902.0, "pctViagem": 62.0, "lat": -13.7764, "lon": -42.7128}, {"ordem": 20, "cidade": "Caetité (BA)", "minsToNext": 46, "distAcum": 945.0, "pctViagem": 64.9, "lat": -14.0694, "lon": -42.475}, {"ordem": 21, "cidade": "Brumado (BA)", "minsToNext": 42, "distAcum": 1012.0, "pctViagem": 69.6, "lat": -14.2036, "lon": -41.6653}, {"ordem": 22, "cidade": "Aracatu (BA)", "minsToNext": 34, "distAcum": 1068.0, "pctViagem": 73.4, "lat": -14.4264, "lon": -41.4664}, {"ordem": 23, "cidade": "Anagé (BA)", "minsToNext": 36, "distAcum": 1112.0, "pctViagem": 76.4, "lat": -14.6122, "lon": -41.1358}, {"ordem": 24, "cidade": "Vitória da Conquista (BA)", "minsToNext": 44, "distAcum": 1162.0, "pctViagem": 79.9, "lat": -14.8619, "lon": -40.8442}, {"ordem": 25, "cidade": "Barra do Choça (BA)", "minsToNext": 32, "distAcum": 1192.0, "pctViagem": 81.9, "lat": -14.8781, "lon": -40.5789}, {"ordem": 26, "cidade": "Planalto (BA)", "minsToNext": 24, "distAcum": 1212.0, "pctViagem": 83.3, "lat": -14.6669, "lon": -40.4719}, {"ordem": 27, "cidade": "Poções (BA)", "minsToNext": 28, "distAcum": 1235.0, "pctViagem": 84.9, "lat": -14.5297, "lon": -40.3653}, {"ordem": 28, "cidade": "Manoel Vitorino (BA)", "minsToNext": 34, "distAcum": 1265.0, "pctViagem": 86.9, "lat": -14.1444, "lon": -40.2414}, {"ordem": 29, "cidade": "Jequié (BA)", "minsToNext": 36, "distAcum": 1302.0, "pctViagem": 89.5, "lat": -13.8578, "lon": -40.0836}, {"ordem": 30, "cidade": "Ipiaú (BA)", "minsToNext": 28, "distAcum": 1345.0, "pctViagem": 92.4, "lat": -14.1369, "lon": -39.7339}, {"ordem": 31, "cidade": "Ubatã (BA)", "minsToNext": 22, "distAcum": 1368.0, "pctViagem": 94.0, "lat": -14.2139, "lon": -39.5228}, {"ordem": 32, "cidade": "Ubaitaba (BA)", "minsToNext": 26, "distAcum": 1388.0, "pctViagem": 95.4, "lat": -14.3133, "lon": -39.3233}, {"ordem": 33, "cidade": "Itacaré / Trevo BR-030 (BA)", "minsToNext": 24, "distAcum": 1412.0, "pctViagem": 97.0, "lat": -14.2775, "lon": -38.9967}, {"ordem": 34, "cidade": "Maraú (BA)", "minsToNext": 26, "distAcum": 1435.0, "pctViagem": 98.6, "lat": -14.1031, "lon": -39.0147}, {"ordem": 35, "cidade": "Barra Grande / Península de Maraú (BA)", "minsToNext": 0, "distAcum": 1455.0, "pctViagem": 100.0, "lat": -13.8842, "lon": -38.9436}];
+
+let idaRadars = [];
+let radarSyncStatus = "Sincronizando Murkiriel/pardal...";
 const TOTAL_DIST_KM = idaStops[idaStops.length - 1].distAcum;
 
 const voltaStops = (() => {
@@ -1020,7 +1254,7 @@ const voltaStops = (() => {
   });
 })();
 
-const HOUSE_ICON_SVG = `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Águas Claras (DF)">
+const HOUSE_ICON_SVG = `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Origem">
   <path d="M8 30L32 10L56 30" stroke="#1f4e78" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M14 27L32 12L50 27V54H14V27Z" fill="#dbeafe" stroke="#1f4e78" stroke-width="3.5" stroke-linejoin="round"/>
   <rect x="27" y="37" width="10" height="17" rx="1.5" fill="#1f4e78"/>
@@ -1028,16 +1262,13 @@ const HOUSE_ICON_SVG = `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w
   <rect x="39" y="33" width="6" height="6" rx="1" fill="#ffffff" stroke="#1f4e78" stroke-width="2"/>
 </svg>`;
 
-const PALM_ICON_SVG = `<svg viewBox="0 0 64 68" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Maraú (BA)">
-  <path d="M14 60C20 55 44 55 50 60" stroke="#eab308" stroke-width="5" stroke-linecap="round"/>
-  <path d="M31 57C30 45 32 33 36 22" stroke="#92400e" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="33" cy="23" r="2.6" fill="#78350f"/>
-  <circle cx="38" cy="24" r="2.6" fill="#78350f"/>
-  <path d="M36 21C28 14 18 16 13 23" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
-  <path d="M36 21C30 11 21 9 15 13" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>
-  <path d="M36 21C44 13 53 15 57 22" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
-  <path d="M36 21C42 11 50 10 55 14" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>
-  <path d="M36 21C36 12 39 7 44 6" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
+const DEST_ICON_SVG = `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Praia">
+  <path d="M31 54C31 40 33 30 36 22" stroke="#92400e" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M36 22C28 17 20 18 14 23" stroke="#16a34a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M36 22C31 13 24 11 17 13" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M36 22C42 13 49 12 55 15" stroke="#16a34a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M36 22C44 19 50 22 54 27" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M10 55C22 51 42 51 54 55" stroke="#eab308" stroke-width="4" stroke-linecap="round"/>
 </svg>`;
 
 const safeStorage = {
@@ -1062,12 +1293,12 @@ const safeStorage = {
   }
 };
 
-let direction = safeStorage.get("marau_gps_direction") === "volta" ? "volta" : "ida";
+let direction = safeStorage.get(STORAGE_PREFIX + "direction") === "volta" ? "volta" : "ida";
 let stops = direction === "volta" ? voltaStops : idaStops;
 
 function loadDirectionState(dir) {
-  const prefix = dir === "volta" ? "marau_gps_volta_" : "marau_gps_";
-  const dep = safeStorage.get(prefix + "startDeparture") || "05:00";
+  const prefix = dir === "volta" ? (STORAGE_PREFIX + "volta_") : STORAGE_PREFIX;
+  const dep = safeStorage.get(prefix + "startDeparture") || DEFAULT_DEPARTURE;
   let manuals = {};
   try { manuals = JSON.parse(safeStorage.get(prefix + "manualDepartures") || "{}"); } catch (e) { manuals = {}; }
   let passed = parseInt(safeStorage.get(prefix + "passedUpToIndex") || "-1", 10);
@@ -1080,7 +1311,377 @@ function loadDirectionState(dir) {
 let { dep: startDeparture, manuals: manualDepartures, passed: passedUpToIndex, maxSpd: maxSpeedKmh } = loadDirectionState(direction);
 let watchId = null;
 let prevGpsFix = null;
+let latestUserCoords = null;
+let latestSpeedKmh = 0;
+let radarSoundEnabled = safeStorage.get(STORAGE_PREFIX + "radar_sound") === "1";
+let radarVibrateEnabled = safeStorage.get(STORAGE_PREFIX + "radar_vibrate") !== "0";
+let lastBeepTs = 0;
+let lastVibrateTs = 0;
+let audioCtx = null;
 const SPEEDO_MAX_KMH = 180;
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const toRad = deg => deg * Math.PI / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function projectPointOnSegment(lat, lon, aLat, aLon, bLat, bLon) {
+  const avgLatRad = ((aLat + bLat) / 2) * Math.PI / 180;
+  const kx = Math.cos(avgLatRad);
+  const ax = aLon * kx, ay = aLat;
+  const bx = bLon * kx, by = bLat;
+  const px = lon * kx, py = lat;
+  const vx = bx - ax, vy = by - ay;
+  const wx = px - ax, wy = py - ay;
+  const len2 = vx * vx + vy * vy;
+  let t = len2 > 0 ? (wx * vx + wy * vy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  const projLat = aLat + t * (bLat - aLat);
+  const projLon = aLon + t * (bLon - aLon);
+  return { t, distKm: haversineKm(lat, lon, projLat, projLon) };
+}
+
+function estimateRouteDistIda(lat, lon) {
+  let bestDistIda = 0;
+  let minCorridorDist = Infinity;
+  for (let i = 0; i < idaStops.length - 1; i++) {
+    const a = idaStops[i];
+    const b = idaStops[i + 1];
+    const proj = projectPointOnSegment(lat, lon, a.lat, a.lon, b.lat, b.lon);
+    if (proj.distKm < minCorridorDist) {
+      minCorridorDist = proj.distKm;
+      bestDistIda = a.distAcum + proj.t * (b.distAcum - a.distAcum);
+    }
+  }
+  return { distIda: Number(bestDistIda.toFixed(1)), corridorDistKm: minCorridorDist };
+}
+
+function parseCsvLine(line) {
+  const result = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (ch === "," && !inQuotes) {
+      result.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+function parsePardalCsv(csvText, uf) {
+  const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+  if (lines.length < 2) return [];
+  const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+  const idxLat = headers.indexOf("lat");
+  const idxLng = headers.indexOf("lng");
+  const idxKind = headers.indexOf("kind");
+  const idxLimit = headers.indexOf("limit_kmh");
+  const idxSource = headers.indexOf("source");
+  const idxActive = headers.indexOf("active");
+  const idxDir = headers.indexOf("direction_deg");
+
+  if (idxLat < 0 || idxLng < 0) return [];
+
+  const parsed = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = parseCsvLine(lines[i]);
+    const activeVal = idxActive >= 0 ? cols[idxActive] : "1";
+    if (activeVal === "0" || String(activeVal).toLowerCase() === "false") continue;
+
+    const lat = parseFloat(cols[idxLat]);
+    const lon = parseFloat(cols[idxLng]);
+    if (Number.isNaN(lat) || Number.isNaN(lon)) continue;
+
+    const { distIda, corridorDistKm } = estimateRouteDistIda(lat, lon);
+    if (corridorDistKm > CORRIDOR_MAX_KM) continue;
+
+    const limitRaw = idxLimit >= 0 ? parseInt(cols[idxLimit], 10) : NaN;
+    const limite = !Number.isNaN(limitRaw) && limitRaw > 0 ? limitRaw : 60;
+    const kind = idxKind >= 0 && cols[idxKind] ? cols[idxKind] : "FIXED";
+    const source = idxSource >= 0 && cols[idxSource] ? cols[idxSource] : uf;
+    const dirDeg = idxDir >= 0 && cols[idxDir] ? cols[idxDir] : "";
+
+    const kindLabel = kind === "SECTION" ? "Radar de trecho" : (kind === "RED_LIGHT" ? "Avanço/Radar" : "Radar fixo");
+    parsed.push({
+      id: `${uf}-${i}-${lat.toFixed(4)}-${lon.toFixed(4)}`,
+      nome: `${kindLabel} (${uf})`,
+      local: `${uf} • ${source}${dirDeg ? ` • ${dirDeg}°` : ""} (${lat.toFixed(4)}, ${lon.toFixed(4)})`,
+      limite,
+      lat,
+      lon,
+      distIda,
+      corridorDistKm
+    });
+  }
+  return parsed;
+}
+
+function updateRadarCountDisplay(count, sourceMode) {
+  const el = document.getElementById("radar-updated-count");
+  if (!el) return;
+  const safeCount = Number.isFinite(count) ? count : 0;
+  const suffix = sourceMode === "cache" ? " (cache)" : (sourceMode === "live" ? " • Murkiriel/pardal" : "");
+  el.textContent = `${safeCount} ${safeCount === 1 ? "radar atualizado" : "radares atualizados"}${suffix}`;
+}
+
+async function refreshRadarsFromPardal() {
+  radarSyncStatus = "Sincronizando Murkiriel/pardal...";
+  updateRadarSyncFootnote();
+
+  try {
+    const responses = await Promise.all(
+      PARDAL_STATES.map(async uf => {
+        const url = `${PARDAL_RAW_BASE}/${uf}/radares.csv`;
+        const resp = await fetch(url, { cache: "no-store" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} em ${uf}`);
+        const text = await resp.text();
+        return parsePardalCsv(text, uf);
+      })
+    );
+
+    const merged = responses.flat().sort((a, b) => a.distIda - b.distIda);
+    idaRadars = merged;
+    safeStorage.set(STORAGE_PREFIX + "pardal_radars_cache", JSON.stringify(merged));
+    safeStorage.set(STORAGE_PREFIX + "pardal_radars_updated_at", new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+    radarSyncStatus = `${merged.length} radares atualizados de Murkiriel/pardal (${PARDAL_STATES.join(", ")})`;
+    updateRadarCountDisplay(merged.length, "live");
+  } catch (err) {
+    let fallbackList = [];
+    try {
+      fallbackList = JSON.parse(safeStorage.get(STORAGE_PREFIX + "pardal_radars_cache") || "[]");
+    } catch (e) {
+      fallbackList = [];
+    }
+    idaRadars = Array.isArray(fallbackList) ? fallbackList : [];
+    const cachedTime = safeStorage.get(STORAGE_PREFIX + "pardal_radars_updated_at");
+    radarSyncStatus = idaRadars.length > 0
+      ? `Sem rede agora; usando ${idaRadars.length} radares em cache (${cachedTime || "salvo"})`
+      : "Não foi possível obter radares de Murkiriel/pardal neste carregamento";
+    updateRadarCountDisplay(idaRadars.length, idaRadars.length > 0 ? "cache" : "none");
+  }
+
+  updateRadarSyncFootnote();
+  updateRadarUI();
+}
+
+function updateRadarSyncFootnote() {
+  const el = document.getElementById("radar-sync-info");
+  if (!el) return;
+  el.innerHTML = `${radarSyncStatus} • Alerta a <strong>2,0 km</strong> e reforçado a <strong>1,5 km</strong> acima do limite.`;
+}
+
+function getOrderedRadars() {
+  if (direction === "volta") {
+    return idaRadars.slice().reverse().map(r => ({
+      ...r,
+      distRoute: Number((TOTAL_DIST_KM - r.distIda).toFixed(1))
+    }));
+  }
+  return idaRadars.map(r => ({
+    ...r,
+    distRoute: r.distIda
+  }));
+}
+
+function triggerRadarVibration(isOverspeed) {
+  if (!radarVibrateEnabled) return;
+  const now = Date.now();
+  const minInterval = isOverspeed ? 1800 : 4500;
+  if (now - lastVibrateTs < minInterval) return;
+  lastVibrateTs = now;
+
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(isOverspeed ? [220, 90, 220, 90, 280] : [180, 90, 180]);
+    }
+  } catch (e) {}
+}
+
+function toggleRadarVibrate() {
+  radarVibrateEnabled = !radarVibrateEnabled;
+  safeStorage.set(STORAGE_PREFIX + "radar_vibrate", radarVibrateEnabled ? "1" : "0");
+  syncRadarVibrateSwitch();
+  if (radarVibrateEnabled) {
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(80);
+      }
+    } catch (e) {}
+  } else {
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(0);
+      }
+    } catch (e) {}
+  }
+}
+
+function syncRadarVibrateSwitch() {
+  const btn = document.getElementById("btn-radar-vibrate");
+  if (!btn) return;
+  btn.classList.toggle("active", radarVibrateEnabled);
+  btn.setAttribute("aria-checked", radarVibrateEnabled ? "true" : "false");
+}
+
+function playRadarBeep(isOverspeed) {
+  if (!radarSoundEnabled) return;
+  const now = Date.now();
+  const minInterval = isOverspeed ? 1800 : 4500;
+  if (now - lastBeepTs < minInterval) return;
+  lastBeepTs = now;
+
+  try {
+    if (!audioCtx) {
+      const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextCls) audioCtx = new AudioContextCls();
+    }
+    if (!audioCtx) return;
+    if (audioCtx.state === "suspended") audioCtx.resume();
+
+    const playTone = (freq, startOffset, duration) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = isOverspeed ? "sawtooth" : "sine";
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startOffset);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + startOffset);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + startOffset);
+      osc.stop(audioCtx.currentTime + startOffset + duration);
+    };
+
+    if (isOverspeed) {
+      playTone(980, 0, 0.14);
+      playTone(1240, 0.18, 0.18);
+    } else {
+      playTone(780, 0, 0.16);
+    }
+  } catch (e) {}
+}
+
+function toggleRadarSound() {
+  radarSoundEnabled = !radarSoundEnabled;
+  safeStorage.set(STORAGE_PREFIX + "radar_sound", radarSoundEnabled ? "1" : "0");
+  syncRadarSoundButton();
+  if (radarSoundEnabled) {
+    try {
+      if (!audioCtx) {
+        const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextCls) audioCtx = new AudioContextCls();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) {}
+    lastBeepTs = 0;
+    playRadarBeep(false);
+  }
+}
+
+function syncRadarSoundButton() {
+  const btn = document.getElementById("btn-radar-sound");
+  const icon = document.getElementById("radar-sound-icon");
+  const label = document.getElementById("radar-sound-label");
+  if (!btn || !icon || !label) return;
+  btn.classList.toggle("active", radarSoundEnabled);
+  icon.textContent = radarSoundEnabled ? "🔊" : "🔇";
+  label.textContent = radarSoundEnabled ? "Som: On" : "Som: Off";
+}
+
+function updateRadarUI() {
+  const radars = getOrderedRadars();
+  const activeIdx = (passedUpToIndex >= 0 && passedUpToIndex < stops.length) ? passedUpToIndex : 0;
+  const approxTraveledKm = stops[activeIdx].distAcum;
+
+  let nextRadar = null;
+
+  for (let i = 0; i < radars.length; i++) {
+    const r = radars[i];
+    let distKm;
+    let passed = false;
+    if (latestUserCoords) {
+      const straight = haversineKm(latestUserCoords.lat, latestUserCoords.lon, r.lat, r.lon);
+      distKm = straight * 1.15;
+      passed = (r.distRoute + 1.0 < approxTraveledKm) && (distKm > 1.2);
+    } else {
+      distKm = Math.max(0, r.distRoute - approxTraveledKm);
+      passed = r.distRoute < approxTraveledKm;
+    }
+    if (!passed) {
+      nextRadar = { ...r, distKm };
+      break;
+    }
+  }
+
+  const heroCard = document.getElementById("radar-hero-card");
+  const badgeEl = document.getElementById("radar-status-badge");
+  const limitEl = document.getElementById("radar-next-limit");
+  const titleEl = document.getElementById("radar-next-title");
+  const subEl = document.getElementById("radar-next-sub");
+  const distEl = document.getElementById("radar-next-dist");
+  const speedEl = document.getElementById("radar-current-speed");
+
+  const roundedSpeed = Math.round(latestSpeedKmh || 0);
+  if (speedEl) speedEl.textContent = `${roundedSpeed} km/h`;
+
+  if (!nextRadar) {
+    if (heroCard) heroCard.classList.remove("alert-warn", "alert-danger");
+    if (badgeEl) badgeEl.textContent = radars.length > 0 ? "✓ Trecho concluído" : "● Base Pardal";
+    if (limitEl) limitEl.textContent = "--";
+    if (titleEl) titleEl.textContent = radars.length > 0 ? "Sem próximos radares no trajeto" : "Aguardando radares da base Pardal";
+    if (subEl) subEl.textContent = direction === "volta" ? `Chegada em ${ORIGIN_CITY}` : `Chegada em ${DEST_CITY}`;
+    if (distEl) distEl.textContent = radars.length > 0 ? "0,0 km" : "--";
+    return;
+  }
+
+  const isNear = nextRadar.distKm <= 2.0;
+  const isOverspeed = nextRadar.distKm <= 1.5 && roundedSpeed > nextRadar.limite;
+
+  if (heroCard) {
+    heroCard.classList.toggle("alert-warn", isNear && !isOverspeed);
+    heroCard.classList.toggle("alert-danger", isOverspeed);
+  }
+  if (badgeEl) {
+    if (isOverspeed) {
+      badgeEl.textContent = `⚠️ REDUZA! LIMITE ${nextRadar.limite} KM/H`;
+    } else if (isNear) {
+      badgeEl.textContent = `● Radar à frente (${nextRadar.distKm.toFixed(1).replace(".", ",")} km)`;
+    } else {
+      badgeEl.textContent = "● Próximo Radar";
+    }
+  }
+  if (limitEl) limitEl.textContent = String(nextRadar.limite);
+  if (titleEl) titleEl.textContent = nextRadar.nome;
+  if (subEl) {
+    const dirText = direction === "volta" ? VOLTA_TITLE : IDA_TITLE;
+    subEl.textContent = `${nextRadar.local} • ${dirText}`;
+  }
+  if (distEl) {
+    distEl.textContent = nextRadar.distKm < 1
+      ? `${Math.round(nextRadar.distKm * 1000)} m`
+      : `${nextRadar.distKm.toFixed(1).replace(".", ",")} km`;
+  }
+
+  if (isOverspeed) {
+    triggerRadarVibration(true);
+    playRadarBeep(true);
+  } else if (isNear) {
+    triggerRadarVibration(false);
+    playRadarBeep(false);
+  }
+}
 
 function applyDirectionUI() {
   stops = direction === "volta" ? voltaStops : idaStops;
@@ -1088,7 +1689,7 @@ function applyDirectionUI() {
 
   const titleEl = document.getElementById("route-title");
   if (titleEl) {
-    titleEl.textContent = isVolta ? "Maraú (BA) → Águas Claras (DF)" : "Águas Claras (DF) → Maraú (BA)";
+    titleEl.textContent = isVolta ? VOLTA_TITLE : IDA_TITLE;
   }
 
   const sw = document.getElementById("dir-switch");
@@ -1108,8 +1709,8 @@ function applyDirectionUI() {
   if (startIcon && endIcon && startLabel && endLabel) {
     startIcon.innerHTML = HOUSE_ICON_SVG;
     startLabel.innerHTML = "&nbsp;";
-    endIcon.innerHTML = PALM_ICON_SVG;
-    endLabel.textContent = "Maraú-BA";
+    endIcon.innerHTML = DEST_ICON_SVG;
+    endLabel.textContent = DEST_SHORT;
   }
 
   const carSvg = document.getElementById("car-svg");
@@ -1121,7 +1722,7 @@ function applyDirectionUI() {
 function toggleDirection() {
   saveState();
   direction = direction === "ida" ? "volta" : "ida";
-  safeStorage.set("marau_gps_direction", direction);
+  safeStorage.set(STORAGE_PREFIX + "direction", direction);
   const loaded = loadDirectionState(direction);
   startDeparture = loaded.dep;
   manualDepartures = loaded.manuals;
@@ -1130,6 +1731,7 @@ function toggleDirection() {
   applyDirectionUI();
   syncMaxSpeedMarkerUI();
   renderTable();
+  updateRadarUI();
 }
 
 function initSpeedometerDial() {
@@ -1169,16 +1771,29 @@ function initSpeedometerDial() {
   }
 }
 
-function setCarMovingState(isMoving) {
+function setCarMovementBySpeed(kmh) {
   const carSvg = document.getElementById("car-svg");
-  if (carSvg) {
-    carSvg.classList.toggle("driving", isMoving);
+  if (!carSvg) return;
+
+  const speed = Math.max(0, Number(kmh) || 0);
+  if (speed < 3) {
+    carSvg.classList.remove("driving");
+    return;
   }
+
+  let bounceDuration = "0.48s";
+  if (speed > 80) {
+    bounceDuration = "0.22s";
+  } else if (speed > 40) {
+    bounceDuration = "0.32s";
+  }
+
+  carSvg.style.setProperty("--car-bounce-duration", bounceDuration);
+  carSvg.classList.add("driving");
 }
 
 function syncMaxSpeedMarkerUI() {
   const safeMax = Math.max(0, Math.round(maxSpeedKmh || 0));
-
   const maxMarker = document.getElementById("speedo-max-marker-group");
   if (maxMarker) {
     const clampedMax = Math.min(SPEEDO_MAX_KMH, safeMax);
@@ -1189,7 +1804,8 @@ function syncMaxSpeedMarkerUI() {
 }
 
 function updateSpeedometerUI(kmh, statusMsg) {
-  const safeKmh = Math.max(0, Math.round(kmh || 0));
+  latestSpeedKmh = Math.max(0, Number(kmh) || 0);
+  const safeKmh = Math.round(latestSpeedKmh);
   const kmhEl = document.getElementById("speedo-kmh");
   if (kmhEl) kmhEl.textContent = String(safeKmh);
 
@@ -1203,13 +1819,14 @@ function updateSpeedometerUI(kmh, statusMsg) {
     saveState();
   }
   syncMaxSpeedMarkerUI();
-
-  setCarMovingState(safeKmh >= 3);
+  setCarMovementBySpeed(safeKmh);
 
   if (statusMsg !== undefined) {
     const stEl = document.getElementById("speedo-status");
     if (stEl) stEl.textContent = statusMsg;
   }
+
+  updateRadarUI();
 }
 
 function clampStatsBadgesInsideCard() {
@@ -1240,26 +1857,42 @@ function clampStatsBadgesInsideCard() {
 
 window.addEventListener("resize", clampStatsBadgesInsideCard);
 
+function setActiveTabUI(activeKey) {
+  document.getElementById("page-roteiro").style.display = activeKey === "roteiro" ? "block" : "none";
+  document.getElementById("page-estatistica").style.display = activeKey === "estatistica" ? "flex" : "none";
+  document.getElementById("page-radar").style.display = activeKey === "radar" ? "flex" : "none";
+
+  const tabs = [
+    { id: "tab-roteiro", key: "roteiro" },
+    { id: "tab-estatistica", key: "estatistica" },
+    { id: "tab-radar", key: "radar" }
+  ];
+  tabs.forEach(t => {
+    const el = document.getElementById(t.id);
+    if (!el) return;
+    const isSelected = t.key === activeKey;
+    el.classList.toggle("active", isSelected);
+    el.setAttribute("aria-selected", isSelected ? "true" : "false");
+  });
+}
+
 function openEstatistica(e) {
   if (e) e.preventDefault();
-  document.getElementById("page-roteiro").style.display = "none";
-  document.getElementById("page-estatistica").style.display = "flex";
-  const tabRot = document.getElementById("tab-roteiro");
-  const tabEst = document.getElementById("tab-estatistica");
-  if (tabRot) { tabRot.classList.remove("active"); tabRot.setAttribute("aria-selected", "false"); }
-  if (tabEst) { tabEst.classList.add("active"); tabEst.setAttribute("aria-selected", "true"); }
-  updateProgressGraphic();
+  setActiveTabUI("estatistica");
+  updateProgressGraphic(latestUserCoords);
   window.scrollTo(0, 0);
 }
 
 function openRoteiro(e) {
   if (e) e.preventDefault();
-  document.getElementById("page-estatistica").style.display = "none";
-  document.getElementById("page-roteiro").style.display = "block";
-  const tabRot = document.getElementById("tab-roteiro");
-  const tabEst = document.getElementById("tab-estatistica");
-  if (tabEst) { tabEst.classList.remove("active"); tabEst.setAttribute("aria-selected", "false"); }
-  if (tabRot) { tabRot.classList.add("active"); tabRot.setAttribute("aria-selected", "true"); }
+  setActiveTabUI("roteiro");
+  window.scrollTo(0, 0);
+}
+
+function openRadar(e) {
+  if (e) e.preventDefault();
+  setActiveTabUI("radar");
+  updateRadarUI();
   window.scrollTo(0, 0);
 }
 
@@ -1346,23 +1979,12 @@ function updateProgressGraphic(liveUserCoords) {
 }
 
 function saveState() {
-  const prefix = direction === "volta" ? "marau_gps_volta_" : "marau_gps_";
-  safeStorage.set("marau_gps_direction", direction);
+  const prefix = direction === "volta" ? (STORAGE_PREFIX + "volta_") : STORAGE_PREFIX;
+  safeStorage.set(STORAGE_PREFIX + "direction", direction);
   safeStorage.set(prefix + "startDeparture", startDeparture);
   safeStorage.set(prefix + "manualDepartures", JSON.stringify(manualDepartures));
   safeStorage.set(prefix + "passedUpToIndex", String(passedUpToIndex));
   safeStorage.set(prefix + "maxSpeedKmh", String(maxSpeedKmh));
-}
-
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const toRad = deg => deg * Math.PI / 180;
-  const R = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-            Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 function setGpsBanner(msg, type) {
@@ -1379,6 +2001,7 @@ function toggleGPS() {
     navigator.geolocation.clearWatch(watchId);
     watchId = null;
     prevGpsFix = null;
+    latestUserCoords = null;
     btn.textContent = "Ativar GPS";
     btn.classList.remove("active");
     setGpsBanner("Monitoramento GPS pausado.", "");
@@ -1406,6 +2029,7 @@ function onGpsSuccess(position) {
   const userLon = position.coords.longitude;
   const accuracy = Math.round(position.coords.accuracy);
   const nowTs = position.timestamp || Date.now();
+  latestUserCoords = { lat: userLat, lon: userLon };
 
   let speedKmh = 0;
   if (typeof position.coords.speed === "number" && !isNaN(position.coords.speed) && position.coords.speed >= 0) {
@@ -1433,7 +2057,8 @@ function onGpsSuccess(position) {
     renderTable();
     updated = true;
   }
-  updateProgressGraphic({ lat: userLat, lon: userLon });
+  updateProgressGraphic(latestUserCoords);
+  updateRadarUI();
 
   const nearestStop = stops[nearestIdx];
   const distStr = nearestDist.toFixed(1).replace(".", ",");
@@ -1486,9 +2111,9 @@ function renderTable() {
 
   const statusEl = document.getElementById("status-text");
   if (passedUpToIndex >= 0) {
-    statusEl.textContent = `${passedUpToIndex + 1} de 35 (${formatPct(stops[passedUpToIndex].pctViagem)})`;
+    statusEl.textContent = `${passedUpToIndex + 1} de ${stops.length} (${formatPct(stops[passedUpToIndex].pctViagem)})`;
   } else {
-    statusEl.textContent = "0 de 35 (0,0%)";
+    statusEl.textContent = `0 de ${stops.length} (0,0%)`;
   }
 
   let currentArrivalMins = null, accumulatedDurationMins = 0;
@@ -1542,11 +2167,12 @@ function renderTable() {
     tbody.appendChild(tr);
   });
 
-  updateProgressGraphic();
+  updateProgressGraphic(latestUserCoords);
+  updateRadarUI();
 }
 
 function onDepartureChange(idx, newValue) {
-  if (idx === 0) startDeparture = newValue || "05:00";
+  if (idx === 0) startDeparture = newValue || DEFAULT_DEPARTURE;
   else if (!newValue) delete manualDepartures[idx];
   else manualDepartures[idx] = newValue;
   saveState();
@@ -1560,14 +2186,15 @@ function toggleCityPassed(idx) {
 }
 
 function resetAll() {
-  startDeparture = "05:00";
+  startDeparture = DEFAULT_DEPARTURE;
   manualDepartures = {};
   passedUpToIndex = -1;
   maxSpeedKmh = 0;
   saveState();
   syncMaxSpeedMarkerUI();
   renderTable();
-  updateProgressGraphic();
+  updateProgressGraphic(latestUserCoords);
+  updateRadarUI();
 }
 
 window.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveState(); });
@@ -1578,18 +2205,20 @@ function updateCarHeadlightByTime() {
   if (!carSvg) return;
   const now = new Date();
   const minsOfDay = now.getHours() * 60 + now.getMinutes();
-  // Ao anoitecer / período noturno: das 18:00 (1080 min) até 05:59 (359 min)
   const isDuskOrNight = (minsOfDay >= 18 * 60 || minsOfDay < 6 * 60);
   carSvg.classList.toggle("night-mode", isDuskOrNight);
 }
 
 initSpeedometerDial();
 syncMaxSpeedMarkerUI();
+syncRadarVibrateSwitch();
+syncRadarSoundButton();
 applyDirectionUI();
 updateCarHeadlightByTime();
 setInterval(updateCarHeadlightByTime, 30000);
 renderTable();
 toggleGPS();
+refreshRadarsFromPardal();
 </script>
 </body>
 </html>
