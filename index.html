@@ -729,11 +729,11 @@
     -webkit-backdrop-filter: blur(16px);
     border: 1.5px solid rgba(56, 189, 248, 0.35);
     border-radius: 22px;
-    padding: 18px 16px 20px;
+    padding: 16px 16px 18px;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 18px;
     transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
   }
   .radar-hero-card.alert-warn {
@@ -1171,8 +1171,6 @@
   <div class="radar-canvas">
     <div id="radar-hero-card" class="radar-hero-card">
       <div class="radar-hero-top">
-        <span id="radar-status-badge" class="radar-badge-status">● Próximo Radar</span>
-        <span id="radar-updated-count" class="radar-count-pill">0 radares atualizados</span>
         <div class="radar-controls-group">
           <button type="button" id="btn-radar-vibrate" class="vibrate-switch-btn active" role="switch" aria-checked="true" aria-label="Ativar ou desativar alerta por vibração" onclick="toggleRadarVibrate()">
             <span>Vibração</span>
@@ -1666,7 +1664,7 @@ function updateRadarUI() {
   if (titleEl) titleEl.textContent = nextRadar.nome;
   if (subEl) {
     const dirText = direction === "volta" ? VOLTA_TITLE : IDA_TITLE;
-    subEl.textContent = `${nextRadar.local} • ${dirText}`;
+    subEl.textContent = nextRadar.local;
   }
   if (distEl) {
     distEl.textContent = nextRadar.distKm < 1
