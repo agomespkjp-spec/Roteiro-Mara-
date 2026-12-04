@@ -2660,6 +2660,14 @@ document.addEventListener("visibilitychange", () => {
   }, { passive: true });
 });
 
+
+// --- Registro de Service Worker para abertura 100% offline ---
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+  });
+}
+
 initSpeedometerDial();
 requestScreenWakeLock();
 syncMaxSpeedMarkerUI();
