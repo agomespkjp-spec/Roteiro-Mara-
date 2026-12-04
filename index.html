@@ -638,16 +638,74 @@
     align-items: center;
     justify-content: center;
   }
+  .speedo-temp-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .temp-side-card {
+    flex: 1 1 0;
+    min-width: 76px;
+    max-width: 104px;
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    border-radius: 14px;
+    padding: 7px 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+  }
+  .temp-side-card.dest {
+    border-color: rgba(74, 222, 128, 0.45);
+  }
+  .temp-side-label {
+    font-size: 7.5px;
+    font-weight: 800;
+    line-height: 1.15;
+    text-transform: uppercase;
+    letter-spacing: 0.1px;
+    color: #38bdf8;
+    margin-bottom: 3px;
+    max-width: 100%;
+    word-break: break-word;
+  }
+  .temp-side-card.dest .temp-side-label {
+    color: #4ade80;
+  }
+  .temp-side-val {
+    font-size: 19px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.05;
+  }
+  .temp-side-city {
+    font-size: 9px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.72);
+    margin-top: 3px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .speedo-box {
     position: relative;
-    width: 262px;
+    width: 196px;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
   }
   .speedo-svg {
-    width: 262px;
-    height: 171px;
+    width: 196px;
+    height: 128px;
     overflow: visible;
     filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.36));
   }
@@ -957,8 +1015,8 @@
       padding-top: 0;
       border-top: none;
     }
-    .speedo-box { width: 280px; }
-    .speedo-svg { width: 280px; height: 182px; }
+    .speedo-box { width: 204px; }
+    .speedo-svg { width: 204px; height: 133px; }
     #speedo-kmh { font-size: 35px; }
     .speedo-unit { font-size: 16px; }
     .next-city-card { padding: 12px 14px; gap: 8px; }
@@ -1195,7 +1253,14 @@
         </div>
 
         <div class="speedometer-section">
-          <div class="speedo-box">
+          <div class="speedo-temp-row">
+            <div class="temp-side-card local" aria-label="Temperatura da primeira cidade">
+              <span class="temp-side-label">Temperatura<br>Atual</span>
+              <span id="temp-local-val" class="temp-side-val">--°C</span>
+              <span id="temp-local-city" class="temp-side-city">Águas Claras</span>
+            </div>
+
+            <div class="speedo-box">
             <svg class="speedo-svg" viewBox="0 0 240 156" xmlns="http://www.w3.org/2000/svg" aria-label="Velocímetro">
               <defs>
                 <linearGradient id="speedoArcGrad" x1="25" y1="120" x2="215" y2="120" gradientUnits="userSpaceOnUse">
@@ -1224,6 +1289,13 @@
                 <span id="speedo-kmh">0</span>
                 <span class="speedo-unit">km/h</span>
               </div>
+            </div>
+          </div>
+
+            <div class="temp-side-card dest" aria-label="Temperatura do destino">
+              <span class="temp-side-label">Temperatura<br>Atual</span>
+              <span id="temp-dest-val" class="temp-side-val">--°C</span>
+              <span id="temp-dest-city" class="temp-side-city">Maraú</span>
             </div>
           </div>
           <div id="speedo-status">Ative o GPS para medir a velocidade real</div>
@@ -1269,7 +1341,7 @@
     </div>
 
     <div id="radar-sync-info" class="radar-footnote">
-      Alerta exclusivo: radar à frente no curso (≤ 28°), abaixo de <strong>500 m</strong> e acima do limite de velocidade.
+      Alerta sonoro duplo exclusivo nas faixas de <strong>1.000 m a 900 m</strong> e <strong>300 m a 200 m</strong> (independente da velocidade).
     </div>
   </div>
 </div>
@@ -1496,6 +1568,23 @@ function updateRadarCountDisplay(count, sourceMode) {
   el.textContent = `${safeCount} ${safeCount === 1 ? "radar atualizado" : "radares atualizados"}${suffix}`;
 }
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    throw new Error("Offline");
+  }
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const resp = await fetch(url, {
+      ...options,
+      signal: controller ? controller.signal : undefined
+    });
+    return resp;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function refreshRadarsFromPardal() {
   radarSyncStatus = "Sincronizando Murkiriel/pardal...";
   updateRadarSyncFootnote();
@@ -1504,7 +1593,7 @@ async function refreshRadarsFromPardal() {
     const responses = await Promise.all(
       PARDAL_STATES.map(async uf => {
         const url = `${PARDAL_RAW_BASE}/${uf}/radares.csv`;
-        const resp = await fetch(url, { cache: "no-store" });
+        const resp = await fetchWithTimeout(url, { cache: "no-store" }, 6500);
         if (!resp.ok) throw new Error(`HTTP ${resp.status} em ${uf}`);
         const text = await resp.text();
         return parsePardalCsv(text, uf);
@@ -1539,7 +1628,7 @@ async function refreshRadarsFromPardal() {
 function updateRadarSyncFootnote() {
   const el = document.getElementById("radar-sync-info");
   if (!el) return;
-  el.innerHTML = `${radarSyncStatus} • Alerta exclusivo: radar à frente (≤ 28°), &lt; <strong>500 m</strong> e acima do limite.`;
+  el.innerHTML = `${radarSyncStatus} • Alerta duplo nas faixas <strong>1.000–900 m</strong> e <strong>300–200 m</strong> (qualquer velocidade).`;
 }
 
 function getOrderedRadars() {
@@ -1638,6 +1727,8 @@ function isRadarAheadAndCompatible(radar, userCoords, userHeading, approxTravele
   return radar.distRoute >= approxTraveledKm;
 }
 
+const triggeredRadarZoneAlerts = new Set();
+
 function playRadarToneSequence(pattern) {
   if (!radarSoundEnabled) return;
   try {
@@ -1653,7 +1744,7 @@ function playRadarToneSequence(pattern) {
       const gain = audioCtx.createGain();
       osc.type = waveType;
       osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startOffset);
-      gain.gain.setValueAtTime(0.22, audioCtx.currentTime + startOffset);
+      gain.gain.setValueAtTime(0.25, audioCtx.currentTime + startOffset);
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startOffset + duration);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -1661,16 +1752,9 @@ function playRadarToneSequence(pattern) {
       osc.stop(audioCtx.currentTime + startOffset + duration);
     };
 
-    if (pattern === "double_fast") {
-      playTone(840, 0.00, 0.10, "sine");
-      playTone(960, 0.14, 0.10, "sine");
-    } else if (pattern === "intermittent") {
-      // Bipes intermitentes contínuos apenas quando < 500m e acima do limite
-      const now = Date.now();
-      if (now - lastBeepTs < 550) return;
-      lastBeepTs = now;
-      playTone(1260, 0.00, 0.09, "sawtooth");
-      playTone(1420, 0.16, 0.09, "sawtooth");
+    if (pattern === "double_fast" || pattern === "double_alert") {
+      playTone(880, 0.00, 0.11, "sine");
+      playTone(1040, 0.16, 0.11, "sine");
     }
   } catch (e) {}
 }
@@ -1760,22 +1844,37 @@ function updateRadarUI() {
   }
 
   const distMeters = nextRadar.distKm * 1000;
-  const isOverLimit = roundedSpeed > nextRadar.limite;
-  // Regra única: alerta visual vermelho pulsante e bip intermitente apenas quando:
-  // 1) radar à frente no curso (com rumo válido), 2) distância < 500m e 3) velocidade GPS > limite
-  const isDanger = hasValidHeading && (distMeters < 500) && isOverLimit;
+  const inZone1000to900 = distMeters >= 900 && distMeters <= 1000;
+  const inZone300to200 = distMeters >= 200 && distMeters <= 300;
+  const inAlertZone = hasValidHeading && (inZone1000to900 || inZone300to200);
 
-  if (isDanger) {
-    playRadarToneSequence("intermittent");
+  // Dispara SOMENTE um alerta duplo por faixa (1000m-900m e 300m-200m), independente da velocidade
+  if (hasValidHeading) {
+    if (inZone1000to900) {
+      const zoneKey1 = `${direction}:${nextRadar.id}:1000_900`;
+      if (!triggeredRadarZoneAlerts.has(zoneKey1)) {
+        triggeredRadarZoneAlerts.add(zoneKey1);
+        playRadarToneSequence("double_alert");
+      }
+    }
+    if (inZone300to200) {
+      const zoneKey2 = `${direction}:${nextRadar.id}:300_200`;
+      if (!triggeredRadarZoneAlerts.has(zoneKey2)) {
+        triggeredRadarZoneAlerts.add(zoneKey2);
+        playRadarToneSequence("double_alert");
+      }
+    }
   }
 
   if (heroCard) {
-    heroCard.classList.remove("alert-warn");
-    heroCard.classList.toggle("alert-danger", isDanger);
+    heroCard.classList.toggle("alert-warn", hasValidHeading && inZone1000to900);
+    heroCard.classList.toggle("alert-danger", hasValidHeading && inZone300to200);
   }
   if (badgeEl) {
-    if (isDanger) {
-      badgeEl.textContent = `⚠️ REDUZA! LIMITE ${nextRadar.limite} KM/H`;
+    if (hasValidHeading && inZone300to200) {
+      badgeEl.textContent = `⚠️ RADAR A ${Math.round(distMeters)} M • LIMITE ${nextRadar.limite} KM/H`;
+    } else if (hasValidHeading && inZone1000to900) {
+      badgeEl.textContent = `● RADAR A ${Math.round(distMeters)} M • LIMITE ${nextRadar.limite} KM/H`;
     } else if (!hasValidHeading) {
       badgeEl.textContent = "● Aguardando rumo GPS";
     } else {
@@ -1843,6 +1942,7 @@ function toggleDirection() {
   syncMaxSpeedMarkerUI();
   renderTable();
   updateRadarUI();
+  updateTemperatures(true);
 }
 
 function initSpeedometerDial() {
@@ -1991,6 +2091,7 @@ function openEstatistica(e) {
   if (e) e.preventDefault();
   setActiveTabUI("estatistica");
   updateProgressGraphic(latestUserCoords);
+  updateTemperatures(false);
   window.scrollTo(0, 0);
 }
 
@@ -2185,6 +2286,7 @@ function onGpsSuccess(position) {
   }
   updateProgressGraphic(latestUserCoords);
   updateRadarUI();
+  updateTemperatures(false);
 
   const nearestStop = stops[nearestIdx];
   const distStr = nearestDist.toFixed(1).replace(".", ",");
@@ -2316,6 +2418,7 @@ function resetAll() {
   manualDepartures = {};
   passedUpToIndex = -1;
   maxSpeedKmh = 0;
+  triggeredRadarZoneAlerts.clear();
   saveState();
   syncMaxSpeedMarkerUI();
   renderTable();
@@ -2333,6 +2436,159 @@ function updateCarHeadlightByTime() {
   const minsOfDay = now.getHours() * 60 + now.getMinutes();
   const isDuskOrNight = (minsOfDay >= 18 * 60 || minsOfDay < 6 * 60);
   carSvg.classList.toggle("night-mode", isDuskOrNight);
+}
+
+
+// --- Temperatura Local e Temperatura da Cidade Destino (Open-Meteo) ---
+let lastWeatherFetchTs = 0;
+let lastWeatherKey = "";
+
+function shortCityName(fullName) {
+  return String(fullName || "").replace(/\s*\([^)]*\)\s*/g, "").split("/")[0].trim();
+}
+
+function getSavedTempCache() {
+  try {
+    return JSON.parse(safeStorage.get(STORAGE_PREFIX + "weather_cache") || "{}");
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveTempCache(cityKey, tempVal) {
+  if (typeof tempVal !== "number" || Number.isNaN(tempVal)) return;
+  const cache = getSavedTempCache();
+  cache[cityKey] = { temp: Math.round(tempVal), ts: Date.now() };
+  safeStorage.set(STORAGE_PREFIX + "weather_cache", JSON.stringify(cache));
+}
+
+function applyCachedTemperatures(firstKey, destKey) {
+  const cache = getSavedTempCache();
+  const localValEl = document.getElementById("temp-local-val");
+  const destValEl = document.getElementById("temp-dest-val");
+  if (localValEl && cache[firstKey] && typeof cache[firstKey].temp === "number") {
+    localValEl.textContent = `${cache[firstKey].temp}°C`;
+  }
+  if (destValEl && cache[destKey] && typeof cache[destKey].temp === "number") {
+    destValEl.textContent = `${cache[destKey].temp}°C`;
+  }
+}
+
+async function fetchOpenMeteoTemp(lat, lon) {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m&timezone=auto`;
+  const resp = await fetchWithTimeout(url, { cache: "no-store" }, 5500);
+  if (!resp.ok) throw new Error("Weather HTTP " + resp.status);
+  const data = await resp.json();
+  const temp = data && data.current && typeof data.current.temperature_2m === "number"
+    ? data.current.temperature_2m
+    : null;
+  return temp;
+}
+
+async function updateTemperatures(force = false) {
+  const firstStop = stops[0];
+  const destStop = stops[stops.length - 1];
+
+  const firstLat = firstStop.lat;
+  const firstLon = firstStop.lon;
+  const firstLabel = shortCityName(firstStop.cidade);
+  const destLabel = shortCityName(destStop.cidade);
+  const firstKey = `${firstLat.toFixed(2)},${firstLon.toFixed(2)}`;
+  const destKey = `${destStop.lat.toFixed(2)},${destStop.lon.toFixed(2)}`;
+
+  const localCityEl = document.getElementById("temp-local-city");
+  const destCityEl = document.getElementById("temp-dest-city");
+  if (localCityEl) localCityEl.textContent = firstLabel;
+  if (destCityEl) destCityEl.textContent = destLabel;
+
+  // Preenche imediatamente com o último valor salvo caso esteja sem internet
+  applyCachedTemperatures(firstKey, destKey);
+
+  const cacheKey = `${direction}:${firstKey}->${destKey}`;
+  const now = Date.now();
+  if (!force && cacheKey === lastWeatherKey && (now - lastWeatherFetchTs) < 300000) {
+    return;
+  }
+
+  try {
+    const [firstTemp, destTemp] = await Promise.all([
+      fetchOpenMeteoTemp(firstLat, firstLon),
+      fetchOpenMeteoTemp(destStop.lat, destStop.lon)
+    ]);
+    lastWeatherKey = cacheKey;
+    lastWeatherFetchTs = now;
+    const localValEl = document.getElementById("temp-local-val");
+    const destValEl = document.getElementById("temp-dest-val");
+    if (localValEl && firstTemp !== null) {
+      localValEl.textContent = `${Math.round(firstTemp)}°C`;
+      saveTempCache(firstKey, firstTemp);
+    }
+    if (destValEl && destTemp !== null) {
+      destValEl.textContent = `${Math.round(destTemp)}°C`;
+      saveTempCache(destKey, destTemp);
+    }
+  } catch (e) {
+    // Sem internet: mantém os últimos valores exibidos/salvos em cache sem limpar a tela
+    applyCachedTemperatures(firstKey, destKey);
+  }
+}
+
+// Quando a internet voltar na estrada, sincroniza automaticamente radares e temperaturas
+window.addEventListener("online", () => {
+  refreshRadarsFromPardal();
+  updateTemperatures(true);
+});
+
+window.addEventListener("offline", () => {
+  updateRadarSyncFootnote();
+});
+
+// Persistência de backup das temperaturas no IndexedDB
+const WEATHER_IDB_NAME = "RoteiroMarauOfflineDB";
+
+function saveWeatherSnapshotToIDB(value) {
+  try {
+    if (!("indexedDB" in window)) return;
+    const req = indexedDB.open(WEATHER_IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("snapshots")) {
+        db.createObjectStore("snapshots");
+      }
+    };
+    req.onsuccess = () => {
+      try {
+        const db = req.result;
+        const tx = db.transaction("snapshots", "readwrite");
+        tx.objectStore("snapshots").put(value, "weather_snapshot");
+      } catch (e) {}
+    };
+  } catch (e) {}
+}
+
+function loadWeatherSnapshotFromIDB(callback) {
+  try {
+    if (!("indexedDB" in window)) return;
+    const req = indexedDB.open(WEATHER_IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("snapshots")) {
+        db.createObjectStore("snapshots");
+      }
+    };
+    req.onsuccess = () => {
+      try {
+        const db = req.result;
+        const tx = db.transaction("snapshots", "readonly");
+        const getReq = tx.objectStore("snapshots").get("weather_snapshot");
+        getReq.onsuccess = () => {
+          if (getReq.result !== undefined && typeof callback === "function") {
+            callback(getReq.result);
+          }
+        };
+      } catch (e) {}
+    };
+  } catch (e) {}
 }
 
 
@@ -2411,8 +2667,22 @@ applyDirectionUI();
 updateCarHeadlightByTime();
 setInterval(updateCarHeadlightByTime, 30000);
 renderTable();
+
+loadWeatherSnapshotFromIDB((savedWeather) => {
+  if (savedWeather && typeof savedWeather === "object") {
+    const current = getSavedTempCache();
+    const mergedWeather = { ...savedWeather, ...current };
+    safeStorage.set(STORAGE_PREFIX + "weather_cache", JSON.stringify(mergedWeather));
+    const firstKey = `${stops[0].lat.toFixed(2)},${stops[0].lon.toFixed(2)}`;
+    const destKey = `${stops[stops.length - 1].lat.toFixed(2)},${stops[stops.length - 1].lon.toFixed(2)}`;
+    applyCachedTemperatures(firstKey, destKey);
+  }
+});
+
 toggleGPS();
 refreshRadarsFromPardal();
+updateTemperatures(true).finally(() => saveWeatherSnapshotToIDB(getSavedTempCache()));
+setInterval(() => updateTemperatures(true).finally(() => saveWeatherSnapshotToIDB(getSavedTempCache())), 300000);
 </script>
 </body>
 </html>
