@@ -447,14 +447,7 @@
   input[type="time"].manual { background-color: #fde68a; border-color: #d97706; }
   .dash { color: var(--muted); font-weight: 400; }
   tbody tr.last-passed .dash { color: #ffffff; }
-  .legend {
-    padding: 2px 12px;
-    font-size: 11px;
-    color: var(--muted);
-    line-height: 1.4;
-  }
-
-  .bottom-route-panel {
+.bottom-route-panel {
     margin: 14px 6px 4px;
     padding: 12px 12px 14px;
     background: var(--card);
@@ -1412,13 +1405,7 @@
       </table>
     </div>
 
-    <div class="legend">
-      • <strong>Ativar GPS / Marcação Manual:</strong> monitora sua localização em tempo real (requer HTTPS) ou <strong>toque no nome/número da cidade</strong> para marcar sua passagem manualmente.<br>
-      • <strong>Duração:</strong> somatório contínuo das horas de viagem; zera sempre que você editar manualmente o horário de <strong>Saída</strong> de uma cidade intermediária.<br>
-      • <strong>Botão Zerar:</strong> limpa o progresso do GPS e restaura o horário inicial para <code>04:30</code>.
-    </div>
-
-    <div class="bottom-route-panel" role="group" aria-label="Selecionar Rota">
+<div class="bottom-route-panel" role="group" aria-label="Selecionar Rota">
       <div style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:6px;">
         <span class="bottom-route-label">Selecionar Rota (Melhor Opção)</span>
         <span id="maps-compare-badge" style="font-size:10px; font-weight:700; color:#15803d; background:#dcfce7; border:1px solid #86efac; padding:2px 7px; border-radius:999px;">Consultando...</span>
