@@ -1370,7 +1370,7 @@
   <div class="header-inner">
     <div class="header-info">
       <h1 id="route-title">Águas Claras (DF) → Maraú (BA)</h1>
-      <p id="route-subtitle">1.324 km • 31 paradas/referências • Viagem estimada (~19h36)</p>
+      <p id="route-subtitle">1.324 km • 31 paradas/referências • Viagem estimada (~19h36m)</p>
     </div>
     <div class="segmented-tabs" role="tablist" aria-label="Alternar visualização">
       <button type="button" id="tab-roteiro" class="seg-tab active" role="tab" aria-selected="true" onclick="openRoteiro(event)">Roteiro</button>
@@ -1426,17 +1426,17 @@
       <div class="route-switch-group">
         <button type="button" id="route-btn-br020" class="route-switch-btn active" onclick="selectRoute('br020')">
           <div>BR-020</div>
-          <div id="btn-sub-br020" style="font-size:10px; font-weight:700; opacity:0.9; margin-top:2px;">19h36 • 1.324 km</div>
+          <div id="btn-sub-br020" style="font-size:10px; font-weight:700; opacity:0.9; margin-top:2px;">19h36m • 1.324 km</div>
           <span id="maps-tag-br020" style="display:inline-block; margin-top:3px; font-size:8.5px; font-weight:900; background:#22c55e; color:#052e16; padding:1px 5px; border-radius:999px; text-transform:uppercase;">Mais rápida</span>
         </button>
         <button type="button" id="route-btn-br020_030" class="route-switch-btn" onclick="selectRoute('br020_030')">
           <div>BR-020 / BR-030</div>
-          <div id="btn-sub-br020_030" style="font-size:10px; font-weight:700; opacity:0.9; margin-top:2px;">20h19 • 1.357 km</div>
+          <div id="btn-sub-br020_030" style="font-size:10px; font-weight:700; opacity:0.9; margin-top:2px;">20h19m • 1.357 km</div>
           <span id="maps-tag-br020_030" style="display:none; margin-top:3px; font-size:8.5px; font-weight:900; background:#22c55e; color:#052e16; padding:1px 5px; border-radius:999px; text-transform:uppercase;">Mais rápida</span>
         </button>
         <button type="button" id="route-btn-br040" class="route-switch-btn" onclick="selectRoute('br040')">
           <div>BR-040</div>
-          <div id="btn-sub-br040" style="font-size:10px; font-weight:700; opacity:0.9; margin-top:2px;">21h57 • 1.788 km</div>
+          <div id="btn-sub-br040" style="font-size:10px; font-weight:700; opacity:0.9; margin-top:2px;">21h57m • 1.788 km</div>
           <span id="maps-tag-br040" style="display:none; margin-top:3px; font-size:8.5px; font-weight:900; background:#22c55e; color:#052e16; padding:1px 5px; border-radius:999px; text-transform:uppercase;">Mais rápida</span>
         </button>
       </div>
@@ -2417,7 +2417,7 @@ function openRadar(e) {
 function formatRemainingHours(totalMins) {
   const h = Math.floor(totalMins / 60);
   const m = totalMins % 60;
-  return h + "h" + String(m).padStart(2, "0");
+  return `${h}h${String(m).padStart(2, "0")}m`;
 }
 
 function formatKmInt(km) {
@@ -2764,10 +2764,13 @@ async function fetchOSRMRouteEstimate(routeKey) {
     const data = await resp.json();
     if (data.code === "Ok" && Array.isArray(data.routes) && data.routes.length > 0) {
       const r = data.routes[0];
+      // Fator viário (1.15x) para aproximar o tempo real de rodovia/tráfego do Google Maps
+      const calibratedMins = Math.round((r.duration / 60) * 1.15);
       return {
-        mins: Math.round(r.duration / 60),
+        mins: calibratedMins,
+        rawOsrmMins: Math.round(r.duration / 60),
         km: Number((r.distance / 1000).toFixed(1)),
-        source: "OSRM Live"
+        source: "OSRM + Maps Est."
       };
     }
     throw new Error("Resposta OSRM inválida");
@@ -2803,7 +2806,7 @@ async function checkFastestRouteOnLoad() {
   const routeKeys = ["br020", "br020_030", "br040"];
   const results = await Promise.all(routeKeys.map(k => fetchOSRMRouteEstimate(k)));
 
-  const anyLive = results.some(r => r.source === "OSRM Live");
+  const anyLive = results.some(r => r.source.startsWith("OSRM"));
 
   const sorted = routeKeys.map((k, i) => ({
     key: k,
@@ -2836,7 +2839,7 @@ async function checkFastestRouteOnLoad() {
   const nowStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   if (badgeEl) {
     if (anyLive) {
-      badgeEl.textContent = `OSRM Live • ${nowStr}`;
+      badgeEl.textContent = `Maps Est. • ${nowStr}`;
       badgeEl.style.color = "#0369a1";
       badgeEl.style.background = "#e0f2fe";
       badgeEl.style.borderColor = "#7dd3fc";
