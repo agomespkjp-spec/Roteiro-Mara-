@@ -1389,48 +1389,12 @@
           <span id="dir-opt-ida" class="dir-opt active">Ida</span>
           <span id="dir-opt-volta" class="dir-opt">Volta</span>
         </div>
-        <button type="button" id="btn-oled" class="btn-wakelock" onclick="toggleOledMode()" title="Modo escuro OLED para economia de bateria">OLED</button>
         <button type="button" id="btn-wakelock" class="btn-wakelock active" onclick="toggleWakeLock()" title="Mantém a tela sempre acesa">☀️ Tela Fixa</button>
         <button id="btn-gps" class="btn-gps" onclick="toggleGPS()">Ativar GPS</button>
       </div>
     </div>
 
     <div id="gps-banner" class="gps-banner"></div>
-
-    <div id="maps-compare-card" class="maps-compare-card" aria-live="polite">
-      <div class="maps-compare-header">
-        <span class="maps-compare-title">Consulta Google Maps • Águas Claras → Maraú</span>
-        <span id="maps-compare-badge" class="maps-compare-status">Consultando...</span>
-      </div>
-      <div class="maps-compare-grid">
-        <div id="maps-box-br020" class="maps-route-box" onclick="selectRoute('br020')">
-          <div class="maps-route-top">
-            <span class="maps-route-name">BR-020</span>
-            <span id="maps-tag-br020" class="maps-fastest-badge" style="display:none;">Mais rápida</span>
-          </div>
-          <div id="maps-time-br020" class="maps-route-time">19h36</div>
-          <div class="maps-route-sub">
-            <span id="maps-dist-br020">1.324 km</span>
-            <a class="maps-ext-link" href="https://www.google.com/maps/dir/?api=1&origin=Aguas+Claras,+Brasilia+-+DF&destination=Marau+-+BA&travelmode=driving&waypoints=Formosa,+GO%7CBarreiras,+BA%7CSeabra,+BA%7CJequie,+BA" target="_blank" rel="noopener" onclick="event.stopPropagation()">Abrir Maps ↗</a>
-          </div>
-        </div>
-        <div id="maps-box-br020_030" class="maps-route-box" onclick="selectRoute('br020_030')">
-          <div class="maps-route-top">
-            <span class="maps-route-name">BR-020 / BR-030</span>
-            <span id="maps-tag-br020_030" class="maps-fastest-badge" style="display:none;">Mais rápida</span>
-          </div>
-          <div id="maps-time-br020_030" class="maps-route-time">20h19</div>
-          <div class="maps-route-sub">
-            <span id="maps-dist-br020_030">1.357 km</span>
-            <a class="maps-ext-link" href="https://www.google.com/maps/dir/?api=1&origin=Aguas+Claras,+Brasilia+-+DF&destination=Marau+-+BA&travelmode=driving&waypoints=Posse,+GO%7CCarinhanha,+BA%7CBrumado,+BA%7CUbaitaba,+BA" target="_blank" rel="noopener" onclick="event.stopPropagation()">Abrir Maps ↗</a>
-          </div>
-        </div>
-      </div>
-      <div class="maps-compare-footer">
-        <span id="maps-winner-text">Consultando via mais rápida...</span>
-        <a id="maps-open-both-btn" class="btn-maps-gmaps" href="https://www.google.com/maps/dir/Aguas+Claras,+Brasilia+-+DF/Marau,+BA/" target="_blank" rel="noopener">Google Maps ↗</a>
-      </div>
-    </div>
 
     <div class="table-wrap">
       <table>
@@ -1455,11 +1419,30 @@
     </div>
 
     <div class="bottom-route-panel" role="group" aria-label="Selecionar Rota">
-      <span class="bottom-route-label">Selecionar Rota</span>
+      <div style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+        <span class="bottom-route-label">Selecionar Rota (Melhor Opção)</span>
+        <span id="maps-compare-badge" style="font-size:10px; font-weight:700; color:#15803d; background:#dcfce7; border:1px solid #86efac; padding:2px 7px; border-radius:999px;">Consultando...</span>
+      </div>
       <div class="route-switch-group">
-        <button type="button" id="route-btn-br020" class="route-switch-btn active" onclick="selectRoute('br020')">BR-020</button>
-        <button type="button" id="route-btn-br020_030" class="route-switch-btn" onclick="selectRoute('br020_030')">BR-020 / BR-030</button>
-        <button type="button" id="route-btn-br040" class="route-switch-btn" onclick="selectRoute('br040')">BR-040</button>
+        <button type="button" id="route-btn-br020" class="route-switch-btn active" onclick="selectRoute('br020')">
+          <div>BR-020</div>
+          <div id="btn-sub-br020" style="font-size:10px; font-weight:700; opacity:0.9; margin-top:2px;">19h36 • 1.324 km</div>
+          <span id="maps-tag-br020" style="display:inline-block; margin-top:3px; font-size:8.5px; font-weight:900; background:#22c55e; color:#052e16; padding:1px 5px; border-radius:999px; text-transform:uppercase;">Mais rápida</span>
+        </button>
+        <button type="button" id="route-btn-br020_030" class="route-switch-btn" onclick="selectRoute('br020_030')">
+          <div>BR-020 / BR-030</div>
+          <div id="btn-sub-br020_030" style="font-size:10px; font-weight:700; opacity:0.9; margin-top:2px;">20h19 • 1.357 km</div>
+          <span id="maps-tag-br020_030" style="display:none; margin-top:3px; font-size:8.5px; font-weight:900; background:#22c55e; color:#052e16; padding:1px 5px; border-radius:999px; text-transform:uppercase;">Mais rápida</span>
+        </button>
+        <button type="button" id="route-btn-br040" class="route-switch-btn" onclick="selectRoute('br040')">
+          <div>BR-040</div>
+          <div id="btn-sub-br040" style="font-size:10px; font-weight:700; opacity:0.9; margin-top:2px;">21h57 • 1.788 km</div>
+          <span id="maps-tag-br040" style="display:none; margin-top:3px; font-size:8.5px; font-weight:900; background:#22c55e; color:#052e16; padding:1px 5px; border-radius:999px; text-transform:uppercase;">Mais rápida</span>
+        </button>
+      </div>
+      <div style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; color:var(--text); padding-top:4px; border-top:1px solid var(--border);">
+        <span id="maps-winner-text">Melhor opção: <strong>BR-020</strong> (43 min mais rápida)</span>
+        <a id="maps-open-both-btn" class="btn-maps-gmaps" style="background:var(--primary); color:#ffffff;" href="https://www.google.com/maps/dir/?api=1&origin=Aguas+Claras,+Brasilia+-+DF&destination=Marau+-+BA&travelmode=driving&waypoints=Formosa,+GO%7CBarreiras,+BA%7CSeabra,+BA%7CJequie,+BA" target="_blank" rel="noopener">Maps (BR-020) ↗</a>
       </div>
     </div>
 
@@ -2242,6 +2225,11 @@ function selectRoute(newKey) {
   triggeredRadarZoneAlerts.clear();
   applyDirectionUI();
   syncMaxSpeedMarkerUI();
+  const openBtn = document.getElementById("maps-open-both-btn");
+  if (openBtn && GMAPS_COMPARE_URLS[newKey]) {
+    openBtn.href = GMAPS_COMPARE_URLS[newKey];
+    openBtn.textContent = `Maps (${ROUTES_DATA[newKey].label}) ↗`;
+  }
   renderTable();
   refreshRadarsFromPardal();
   updateTemperatures(true);
@@ -2728,23 +2716,12 @@ function toggleGPS() {
   );
 }
 
-// --- Consulta automática ao atualizar a página: BR-020 vs BR-020/BR-030 ---
+// --- Consulta automática ao atualizar a página e seleção da melhor rota ---
 const GMAPS_COMPARE_URLS = {
   br020: "https://www.google.com/maps/dir/?api=1&origin=Aguas+Claras,+Brasilia+-+DF&destination=Marau+-+BA&travelmode=driving&waypoints=Formosa,+GO%7CBarreiras,+BA%7CSeabra,+BA%7CJequie,+BA",
-  br020_030: "https://www.google.com/maps/dir/?api=1&origin=Aguas+Claras,+Brasilia+-+DF&destination=Marau+-+BA&travelmode=driving&waypoints=Posse,+GO%7CCarinhanha,+BA%7CBrumado,+BA%7CUbaitaba,+BA"
+  br020_030: "https://www.google.com/maps/dir/?api=1&origin=Aguas+Claras,+Brasilia+-+DF&destination=Marau+-+BA&travelmode=driving&waypoints=Posse,+GO%7CCarinhanha,+BA%7CBrumado,+BA%7CUbaitaba,+BA",
+  br040: "https://www.google.com/maps/dir/?api=1&origin=Aguas+Claras,+Brasilia+-+DF&destination=Marau+-+BA&travelmode=driving&waypoints=Cristalina,+GO%7CParacatu,+MG%7CMontes+Claros,+MG%7CVitoria+da+Conquista,+BA"
 };
-
-function parseGmapsDurationSeconds(htmlText) {
-  const secMatches = [...htmlText.matchAll(/\[(\d{4,6}),\s*"\d+\s*(?:h|hora)/gi)];
-  if (secMatches.length > 0) {
-    return parseInt(secMatches[0][1], 10);
-  }
-  const hmMatch = htmlText.match(/(\d{1,2})\s*h\s*(\d{1,2})\s*min/i);
-  if (hmMatch) {
-    return parseInt(hmMatch[1], 10) * 3600 + parseInt(hmMatch[2], 10) * 60;
-  }
-  return null;
-}
 
 async function fetchGoogleMapsRouteEstimate(routeKey) {
   return { mins: ROUTES_DATA[routeKey].totalMins, source: "Google Maps" };
@@ -2766,51 +2743,48 @@ async function checkFastestRouteOnLoad() {
   cleanOldRoutesCache();
   const badgeEl = document.getElementById("maps-compare-badge");
   const winnerEl = document.getElementById("maps-winner-text");
-  const box020 = document.getElementById("maps-box-br020");
-  const box030 = document.getElementById("maps-box-br020_030");
-  const tag020 = document.getElementById("maps-tag-br020");
-  const tag030 = document.getElementById("maps-tag-br020_030");
-  const time020El = document.getElementById("maps-time-br020");
-  const time030El = document.getElementById("maps-time-br020_030");
-  const dist020El = document.getElementById("maps-dist-br020");
-  const dist030El = document.getElementById("maps-dist-br020_030");
   const openBtn = document.getElementById("maps-open-both-btn");
 
-  if (!badgeEl || !winnerEl) return;
-  badgeEl.textContent = "Consultando Maps...";
+  const routeKeys = ["br020", "br020_030", "br040"];
+  const results = await Promise.all(routeKeys.map(k => fetchGoogleMapsRouteEstimate(k)));
 
-  const [res020, res030] = await Promise.all([
-    fetchGoogleMapsRouteEstimate("br020"),
-    fetchGoogleMapsRouteEstimate("br020_030")
-  ]);
+  const sorted = routeKeys.map((k, i) => ({
+    key: k,
+    label: ROUTES_DATA[k].label,
+    mins: results[i].mins,
+    km: ROUTES_DATA[k].totalKm
+  })).sort((a, b) => a.mins - b.mins);
 
-  const mins020 = res020.mins;
-  const mins030 = res030.mins;
+  const best = sorted[0];
+  const second = sorted[1];
+  const diffMins = Math.max(0, second.mins - best.mins);
 
-  if (time020El) time020El.textContent = formatRemainingHours(mins020);
-  if (time030El) time030El.textContent = formatRemainingHours(mins030);
-  if (dist020El) dist020El.textContent = `${Math.round(ROUTES_DATA.br020.totalKm).toLocaleString("pt-BR")} km`;
-  if (dist030El) dist030El.textContent = `${Math.round(ROUTES_DATA.br020_030.totalKm).toLocaleString("pt-BR")} km`;
+  routeKeys.forEach((k, i) => {
+    const subEl = document.getElementById("btn-sub-" + k);
+    const tagEl = document.getElementById("maps-tag-" + k);
+    if (subEl) {
+      subEl.textContent = `${formatRemainingHours(results[i].mins)} • ${Math.round(ROUTES_DATA[k].totalKm).toLocaleString("pt-BR")} km`;
+    }
+    if (tagEl) {
+      tagEl.style.display = k === best.key ? "inline-block" : "none";
+    }
+  });
 
-  const is020Faster = mins020 <= mins030;
-  const diffMins = Math.abs(mins020 - mins030);
-  const fasterName = is020Faster ? "BR-020" : "BR-020 / BR-030";
-  const fasterKey = is020Faster ? "br020" : "br020_030";
-
-  if (box020) box020.classList.toggle("fastest", is020Faster);
-  if (box030) box030.classList.toggle("fastest", !is020Faster);
-  if (tag020) tag020.style.display = is020Faster ? "inline-block" : "none";
-  if (tag030) tag030.style.display = !is020Faster ? "inline-block" : "none";
+  // Já seleciona automaticamente a melhor rota ao carregar
+  if (selectedRouteKey !== best.key) {
+    selectRoute(best.key);
+  }
 
   const nowStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  badgeEl.textContent = `Consulta ${nowStr}`;
-  winnerEl.innerHTML = diffMins > 0
-    ? `Via mais rápida: <strong>${fasterName}</strong> (${diffMins} min mais rápida)`
-    : `Mesmo tempo estimado entre <strong>BR-020</strong> e <strong>BR-020 / BR-030</strong>`;
-
+  if (badgeEl) badgeEl.textContent = `Consulta ${nowStr}`;
+  if (winnerEl) {
+    winnerEl.innerHTML = diffMins > 0
+      ? `Melhor opção: <strong>${best.label}</strong> (${diffMins} min mais rápida)`
+      : `Melhor opção: <strong>${best.label}</strong>`;
+  }
   if (openBtn) {
-    openBtn.href = GMAPS_COMPARE_URLS[fasterKey];
-    openBtn.textContent = `Maps (${fasterName}) ↗`;
+    openBtn.href = GMAPS_COMPARE_URLS[best.key];
+    openBtn.textContent = `Maps (${best.label}) ↗`;
   }
 }
 
