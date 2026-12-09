@@ -2723,8 +2723,61 @@ const GMAPS_COMPARE_URLS = {
   br040: "https://www.google.com/maps/dir/?api=1&origin=Aguas+Claras,+Brasilia+-+DF&destination=Marau+-+BA&travelmode=driving&waypoints=Cristalina,+GO%7CParacatu,+MG%7CMontes+Claros,+MG%7CVitoria+da+Conquista,+BA"
 };
 
-async function fetchGoogleMapsRouteEstimate(routeKey) {
-  return { mins: ROUTES_DATA[routeKey].totalMins, source: "Google Maps" };
+const OSRM_WAYPOINTS = {
+  br020: [
+    [-48.0268, -15.8348], // Águas Claras (DF)
+    [-47.3342, -15.5372], // Formosa (GO)
+    [-44.9968, -12.1483], // Barreiras (BA)
+    [-41.7717, -12.4183], // Seabra (BA)
+    [-40.0836, -13.8578], // Jequié (BA)
+    [-39.7339, -14.1369], // Ipiaú (BA)
+    [-38.9436, -13.8842]  // Maraú / Barra Grande (BA)
+  ],
+  br020_030: [
+    [-48.0268, -15.8348], // Águas Claras (DF)
+    [-46.3694, -14.0928], // Posse (GO)
+    [-43.4181, -13.2550], // Bom Jesus da Lapa (BA)
+    [-41.6653, -14.2036], // Brumado (BA)
+    [-39.3233, -14.3133], // Ubaitaba (BA)
+    [-38.9436, -13.8842]  // Maraú / Barra Grande (BA)
+  ],
+  br040: [
+    [-48.0268, -15.8348], // Águas Claras (DF)
+    [-47.6136, -16.7686], // Cristalina (GO)
+    [-46.8747, -17.2222], // Paracatu (MG)
+    [-43.8617, -16.7286], // Montes Claros (MG)
+    [-40.8442, -14.8619], // Vitória da Conquista (BA)
+    [-38.9436, -13.8842]  // Maraú / Barra Grande (BA)
+  ]
+};
+
+async function fetchOSRMRouteEstimate(routeKey) {
+  const waypoints = OSRM_WAYPOINTS[routeKey];
+  if (!waypoints) {
+    return { mins: ROUTES_DATA[routeKey].totalMins, km: ROUTES_DATA[routeKey].totalKm, source: "Offline" };
+  }
+  const coordsStr = waypoints.map(c => `${c[0]},${c[1]}`).join(";");
+  const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=false`;
+  try {
+    const resp = await fetchWithTimeout(url, { cache: "no-store" }, 7000);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    if (data.code === "Ok" && Array.isArray(data.routes) && data.routes.length > 0) {
+      const r = data.routes[0];
+      return {
+        mins: Math.round(r.duration / 60),
+        km: Number((r.distance / 1000).toFixed(1)),
+        source: "OSRM Live"
+      };
+    }
+    throw new Error("Resposta OSRM inválida");
+  } catch (e) {
+    return {
+      mins: ROUTES_DATA[routeKey].totalMins,
+      km: ROUTES_DATA[routeKey].totalKm,
+      source: "Offline"
+    };
+  }
 }
 
 function cleanOldRoutesCache() {
@@ -2745,14 +2798,19 @@ async function checkFastestRouteOnLoad() {
   const winnerEl = document.getElementById("maps-winner-text");
   const openBtn = document.getElementById("maps-open-both-btn");
 
+  if (badgeEl) badgeEl.textContent = "Consultando OSRM...";
+
   const routeKeys = ["br020", "br020_030", "br040"];
-  const results = await Promise.all(routeKeys.map(k => fetchGoogleMapsRouteEstimate(k)));
+  const results = await Promise.all(routeKeys.map(k => fetchOSRMRouteEstimate(k)));
+
+  const anyLive = results.some(r => r.source === "OSRM Live");
 
   const sorted = routeKeys.map((k, i) => ({
     key: k,
     label: ROUTES_DATA[k].label,
     mins: results[i].mins,
-    km: ROUTES_DATA[k].totalKm
+    km: results[i].km,
+    source: results[i].source
   })).sort((a, b) => a.mins - b.mins);
 
   const best = sorted[0];
@@ -2763,7 +2821,7 @@ async function checkFastestRouteOnLoad() {
     const subEl = document.getElementById("btn-sub-" + k);
     const tagEl = document.getElementById("maps-tag-" + k);
     if (subEl) {
-      subEl.textContent = `${formatRemainingHours(results[i].mins)} • ${Math.round(ROUTES_DATA[k].totalKm).toLocaleString("pt-BR")} km`;
+      subEl.textContent = `${formatRemainingHours(results[i].mins)} • ${Math.round(results[i].km).toLocaleString("pt-BR")} km`;
     }
     if (tagEl) {
       tagEl.style.display = k === best.key ? "inline-block" : "none";
@@ -2776,7 +2834,19 @@ async function checkFastestRouteOnLoad() {
   }
 
   const nowStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  if (badgeEl) badgeEl.textContent = `Consulta ${nowStr}`;
+  if (badgeEl) {
+    if (anyLive) {
+      badgeEl.textContent = `OSRM Live • ${nowStr}`;
+      badgeEl.style.color = "#0369a1";
+      badgeEl.style.background = "#e0f2fe";
+      badgeEl.style.borderColor = "#7dd3fc";
+    } else {
+      badgeEl.textContent = `Offline • ${nowStr}`;
+      badgeEl.style.color = "#b45309";
+      badgeEl.style.background = "#fef3c7";
+      badgeEl.style.borderColor = "#fcd34d";
+    }
+  }
   if (winnerEl) {
     winnerEl.innerHTML = diffMins > 0
       ? `Melhor opção: <strong>${best.label}</strong> (${diffMins} min mais rápida)`
