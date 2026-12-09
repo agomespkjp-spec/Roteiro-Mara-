@@ -2233,23 +2233,6 @@ function toggleDirection() {
   manualDepartures = loaded.manuals;
   passedUpToIndex = loaded.passed;
   maxSpeedKmh = loaded.maxSpd;
-  const localValEl = document.getElementById("temp-local-val");
-  const destValEl = document.getElementById("temp-dest-val");
-  if (localValEl && destValEl) {
-    const prevLocal = localValEl.textContent;
-    const prevDest = destValEl.textContent;
-    const newStops = direction === "volta" ? voltaStops : idaStops;
-    const newFirst = newStops[0];
-    const newLast = newStops[newStops.length - 1];
-    const kFirst = STORAGE_PREFIX + "temp_last_" + shortCityName(newFirst.cidade);
-    const kLast = STORAGE_PREFIX + "temp_last_" + shortCityName(newLast.cidade);
-    if (!safeStorage.get(kFirst) && prevDest && prevDest !== "--°C") {
-      safeStorage.set(kFirst, prevDest);
-    }
-    if (!safeStorage.get(kLast) && prevLocal && prevLocal !== "--°C") {
-      safeStorage.set(kLast, prevLocal);
-    }
-  }
   applyDirectionUI();
   syncMaxSpeedMarkerUI();
   renderTable();
@@ -2825,18 +2808,18 @@ async function updateTemperatures(force = false) {
   const now = Date.now();
   if (!force && now - lastTempFetchTs < 600000) return;
 
-  const firstStop = stops[0];
-  const lastStop = stops[stops.length - 1];
+  const homeStop = idaStops[0];
+  const beachStop = idaStops[idaStops.length - 1];
   const localCityEl = document.getElementById("temp-local-city");
   const destCityEl = document.getElementById("temp-dest-city");
   const localValEl = document.getElementById("temp-local-val");
   const destValEl = document.getElementById("temp-dest-val");
 
-  if (localCityEl) localCityEl.textContent = shortCityName(firstStop.cidade);
-  if (destCityEl) destCityEl.textContent = shortCityName(lastStop.cidade);
+  if (localCityEl) localCityEl.textContent = shortCityName(homeStop.cidade);
+  if (destCityEl) destCityEl.textContent = shortCityName(beachStop.cidade);
 
-  const localCacheKey = STORAGE_PREFIX + "temp_last_" + shortCityName(firstStop.cidade);
-  const destCacheKey = STORAGE_PREFIX + "temp_last_" + shortCityName(lastStop.cidade);
+  const localCacheKey = STORAGE_PREFIX + "temp_last_" + shortCityName(homeStop.cidade);
+  const destCacheKey = STORAGE_PREFIX + "temp_last_" + shortCityName(beachStop.cidade);
   const cachedLocal = safeStorage.get(localCacheKey);
   const cachedDest = safeStorage.get(destCacheKey);
   if (localValEl) localValEl.textContent = cachedLocal || "--°C";
@@ -2844,8 +2827,8 @@ async function updateTemperatures(force = false) {
 
   try {
     const [tLocal, tDest] = await Promise.all([
-      fetchCurrentTempCelsius(firstStop.lat, firstStop.lon),
-      fetchCurrentTempCelsius(lastStop.lat, lastStop.lon)
+      fetchCurrentTempCelsius(homeStop.lat, homeStop.lon),
+      fetchCurrentTempCelsius(beachStop.lat, beachStop.lon)
     ]);
     const localStr = `${tLocal}°C`;
     const destStr = `${tDest}°C`;
