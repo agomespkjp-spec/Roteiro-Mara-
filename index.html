@@ -843,6 +843,25 @@
   .temp-side-card.dest .temp-side-label {
     color: #4ade80;
   }
+  .temp-val-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .temp-weather-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  .temp-weather-icon svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+  }
   .temp-side-val {
     font-size: 19px;
     font-weight: 900;
@@ -1230,6 +1249,10 @@
       font-size: 10px;
       margin-bottom: 5px;
     }
+    .temp-weather-icon, .temp-weather-icon svg {
+      width: 28px;
+      height: 28px;
+    }
     .temp-side-val {
       font-size: 26px;
     }
@@ -1520,7 +1543,10 @@
           <div class="speedo-temp-row">
             <div class="temp-side-card local" aria-label="Temperatura da primeira cidade">
               <span class="temp-side-label">Temperatura<br>Atual</span>
-              <span id="temp-local-val" class="temp-side-val">--°C</span>
+              <div class="temp-val-row">
+                <span id="temp-local-icon" class="temp-weather-icon" aria-hidden="true"></span>
+                <span id="temp-local-val" class="temp-side-val">--°C</span>
+              </div>
               <span id="temp-local-city" class="temp-side-city">Águas Claras</span>
             </div>
 
@@ -1558,7 +1584,10 @@
 
             <div class="temp-side-card dest" aria-label="Temperatura do destino">
               <span class="temp-side-label">Temperatura<br>Atual</span>
-              <span id="temp-dest-val" class="temp-side-val">--°C</span>
+              <div class="temp-val-row">
+                <span id="temp-dest-icon" class="temp-weather-icon" aria-hidden="true"></span>
+                <span id="temp-dest-val" class="temp-side-val">--°C</span>
+              </div>
               <span id="temp-dest-city" class="temp-side-city">Maraú</span>
             </div>
           </div>
@@ -2235,19 +2264,31 @@ function toggleDirection() {
   maxSpeedKmh = loaded.maxSpd;
   const localValEl = document.getElementById("temp-local-val");
   const destValEl = document.getElementById("temp-dest-val");
+  const localIconEl = document.getElementById("temp-local-icon");
+  const destIconEl = document.getElementById("temp-dest-icon");
   if (localValEl && destValEl) {
     const prevLocal = localValEl.textContent;
     const prevDest = destValEl.textContent;
+    const prevLocalCode = localIconEl ? localIconEl.dataset.wcode : "";
+    const prevDestCode = destIconEl ? destIconEl.dataset.wcode : "";
     const newStops = direction === "volta" ? voltaStops : idaStops;
     const newFirst = newStops[0];
     const newLast = newStops[newStops.length - 1];
     const kFirst = STORAGE_PREFIX + "temp_last_" + shortCityName(newFirst.cidade);
     const kLast = STORAGE_PREFIX + "temp_last_" + shortCityName(newLast.cidade);
+    const kCodeFirst = STORAGE_PREFIX + "wcode_last_" + shortCityName(newFirst.cidade);
+    const kCodeLast = STORAGE_PREFIX + "wcode_last_" + shortCityName(newLast.cidade);
     if (!safeStorage.get(kFirst) && prevDest && prevDest !== "--°C") {
       safeStorage.set(kFirst, prevDest);
     }
     if (!safeStorage.get(kLast) && prevLocal && prevLocal !== "--°C") {
       safeStorage.set(kLast, prevLocal);
+    }
+    if (!safeStorage.get(kCodeFirst) && prevDestCode) {
+      safeStorage.set(kCodeFirst, prevDestCode);
+    }
+    if (!safeStorage.get(kCodeLast) && prevLocalCode) {
+      safeStorage.set(kCodeLast, prevLocalCode);
     }
   }
   applyDirectionUI();
@@ -2803,20 +2844,71 @@ refreshRadarsFromPardal();
 applyFixedRouteTimesOnLoad();
 toggleGPS();
 
-// --- Atualização de Temperatura (Origem e Destino) ---
+// --- Atualização de Temperatura e Condição Climática (Origem e Destino) ---
 let lastTempFetchTs = 0;
 
 function shortCityName(fullName) {
   return String(fullName || "").split("/")[0].replace(/\s*\([^)]*\)\s*/g, "").trim();
 }
 
-async function fetchCurrentTempCelsius(lat, lon) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m&timezone=auto`;
+function getWeatherConditionSvg(code) {
+  const c = Number(code);
+  if (Number.isNaN(c)) return "";
+  // WMO Weather interpretation codes (Open-Meteo):
+  // 0, 1 -> Sol (céu limpo / predominantemente limpo)
+  // 2, 3, 45, 48 -> Nuvem (parcialmente nublado / nublado / nevoeiro)
+  // 51..67, 71..77, 80..86, 95..99 -> Chuva / pancadas / trovoada
+  if (c === 0 || c === 1) {
+    return `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sol">
+      <circle cx="12" cy="12" r="5" fill="#facc15" stroke="#fde047" stroke-width="1.2"/>
+      <g stroke="#facc15" stroke-width="2" stroke-linecap="round">
+        <line x1="12" y1="2" x2="12" y2="4.2"/>
+        <line x1="12" y1="19.8" x2="12" y2="22"/>
+        <line x1="2" y1="12" x2="4.2" y2="12"/>
+        <line x1="19.8" y1="12" x2="22" y2="12"/>
+        <line x1="4.9" y1="4.9" x2="6.5" y2="6.5"/>
+        <line x1="17.5" y1="17.5" x2="19.1" y2="19.1"/>
+        <line x1="19.1" y1="4.9" x2="17.5" y2="6.5"/>
+        <line x1="6.5" y1="17.5" x2="4.9" y2="19.1"/>
+      </g>
+    </svg>`;
+  }
+  if ((c >= 51 && c <= 67) || (c >= 71 && c <= 77) || (c >= 80 && c <= 86) || (c >= 95 && c <= 99)) {
+    return `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chuva">
+      <path d="M6.5 15.5H17.5C19.7 15.5 21.5 13.8 21.5 11.7C21.5 9.7 20 8.1 18.1 7.9C17.4 5.1 14.9 3 12 3C9.4 3 7.2 4.6 6.2 7C4.1 7.3 2.5 9.1 2.5 11.3C2.5 13.6 4.3 15.5 6.5 15.5Z" fill="#cbd5e1" stroke="#e2e8f0" stroke-width="1.2" stroke-linejoin="round"/>
+      <g stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round">
+        <line x1="8" y1="18" x2="6.8" y2="21.2"/>
+        <line x1="12.5" y1="18" x2="11.3" y2="21.2"/>
+        <line x1="17" y1="18" x2="15.8" y2="21.2"/>
+      </g>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Nublado">
+    <path d="M6.5 18H17.5C19.7 18 21.5 16.3 21.5 14.2C21.5 12.2 20 10.6 18.1 10.4C17.4 7.6 14.9 5.5 12 5.5C9.4 5.5 7.2 7.1 6.2 9.5C4.1 9.8 2.5 11.6 2.5 13.8C2.5 16.1 4.3 18 6.5 18Z" fill="#e2e8f0" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function setWeatherIconEl(iconEl, code) {
+  if (!iconEl) return;
+  if (code === null || code === undefined || code === "" || Number.isNaN(Number(code))) {
+    iconEl.innerHTML = "";
+    iconEl.dataset.wcode = "";
+    return;
+  }
+  iconEl.dataset.wcode = String(code);
+  iconEl.innerHTML = getWeatherConditionSvg(code);
+}
+
+async function fetchCurrentWeather(lat, lon) {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`;
   const resp = await fetchWithTimeout(url, { cache: "no-store" }, 5000);
   if (!resp.ok) throw new Error("Falha clima");
   const data = await resp.json();
   if (data && data.current && typeof data.current.temperature_2m === "number") {
-    return Math.round(data.current.temperature_2m);
+    return {
+      temp: Math.round(data.current.temperature_2m),
+      weatherCode: typeof data.current.weather_code === "number" ? data.current.weather_code : null
+    };
   }
   throw new Error("Dados de temperatura ausentes");
 }
@@ -2831,28 +2923,40 @@ async function updateTemperatures(force = false) {
   const destCityEl = document.getElementById("temp-dest-city");
   const localValEl = document.getElementById("temp-local-val");
   const destValEl = document.getElementById("temp-dest-val");
+  const localIconEl = document.getElementById("temp-local-icon");
+  const destIconEl = document.getElementById("temp-dest-icon");
 
   if (localCityEl) localCityEl.textContent = shortCityName(firstStop.cidade);
   if (destCityEl) destCityEl.textContent = shortCityName(lastStop.cidade);
 
   const localCacheKey = STORAGE_PREFIX + "temp_last_" + shortCityName(firstStop.cidade);
   const destCacheKey = STORAGE_PREFIX + "temp_last_" + shortCityName(lastStop.cidade);
+  const localCodeCacheKey = STORAGE_PREFIX + "wcode_last_" + shortCityName(firstStop.cidade);
+  const destCodeCacheKey = STORAGE_PREFIX + "wcode_last_" + shortCityName(lastStop.cidade);
   const cachedLocal = safeStorage.get(localCacheKey);
   const cachedDest = safeStorage.get(destCacheKey);
+  const cachedLocalCode = safeStorage.get(localCodeCacheKey);
+  const cachedDestCode = safeStorage.get(destCodeCacheKey);
   if (localValEl) localValEl.textContent = cachedLocal || "--°C";
   if (destValEl) destValEl.textContent = cachedDest || "--°C";
+  setWeatherIconEl(localIconEl, cachedLocalCode);
+  setWeatherIconEl(destIconEl, cachedDestCode);
 
   try {
-    const [tLocal, tDest] = await Promise.all([
-      fetchCurrentTempCelsius(firstStop.lat, firstStop.lon),
-      fetchCurrentTempCelsius(lastStop.lat, lastStop.lon)
+    const [wLocal, wDest] = await Promise.all([
+      fetchCurrentWeather(firstStop.lat, firstStop.lon),
+      fetchCurrentWeather(lastStop.lat, lastStop.lon)
     ]);
-    const localStr = `${tLocal}°C`;
-    const destStr = `${tDest}°C`;
+    const localStr = `${wLocal.temp}°C`;
+    const destStr = `${wDest.temp}°C`;
     if (localValEl) localValEl.textContent = localStr;
     if (destValEl) destValEl.textContent = destStr;
+    setWeatherIconEl(localIconEl, wLocal.weatherCode);
+    setWeatherIconEl(destIconEl, wDest.weatherCode);
     safeStorage.set(localCacheKey, localStr);
     safeStorage.set(destCacheKey, destStr);
+    if (wLocal.weatherCode !== null) safeStorage.set(localCodeCacheKey, String(wLocal.weatherCode));
+    if (wDest.weatherCode !== null) safeStorage.set(destCodeCacheKey, String(wDest.weatherCode));
     lastTempFetchTs = now;
   } catch (e) {}
 }
