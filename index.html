@@ -1571,9 +1571,10 @@ const VOLTA_TITLE = "Maraú (BA) → Águas Claras (DF)";
 const ORIGIN_CITY = "Águas Claras (DF)";
 const DEST_CITY = "Barra Grande / Península de Maraú (BA)";
 const DEST_SHORT = "Maraú-BA";
-const CORRIDOR_MAX_KM = 25.0;
+// Raio ampliado para capturar todos os radares ao longo das rodovias de GO, BA e MG (mesmo entre cidades distantes)
+const CORRIDOR_MAX_KM = 45.0;
 const GPS_TRIGGER_RADIUS_KM = 10.0;
-const PARDAL_STATES = ["DF", "GO", "BA"];
+const PARDAL_STATES = ["DF", "GO", "BA", "MG"];
 const PARDAL_RAW_BASE = "https://raw.githubusercontent.com/Murkiriel/pardal/main/estados";
 
 const safeStorage = {
@@ -1946,15 +1947,15 @@ function renderRadarsOnMap(nextRadarId, forceRender = false) {
   for (let i = 0; i < radars.length; i++) {
     const r = radars[i];
     const isTarget = nextRadarId && r.id === nextRadarId;
-    if (Math.abs(r.lat - center.lat) > 0.22 && !isTarget) continue;
-    if (Math.abs(r.lon - center.lng) > 0.22 && !isTarget) continue;
+    if (Math.abs(r.lat - center.lat) > 0.35 && !isTarget) continue;
+    if (Math.abs(r.lon - center.lng) > 0.35 && !isTarget) continue;
     const d = haversineKm(center.lat, center.lng, r.lat, r.lon);
-    if (d <= 18 || isTarget) {
+    if (d <= 35 || isTarget) {
       nearby.push({ r, d, isTarget });
     }
   }
   nearby.sort((a, b) => (b.isTarget ? 1 : 0) - (a.isTarget ? 1 : 0) || a.d - b.d);
-  const subset = nearby.slice(0, 45);
+  const subset = nearby.slice(0, 60);
 
   for (let i = 0; i < subset.length; i++) {
     const { r, isTarget } = subset[i];
@@ -2042,6 +2043,7 @@ function projectPointOnSegment(lat, lon, aLat, aLon, bLat, bLon) {
 function estimateRouteDistIda(lat, lon) {
   let bestDistIda = 0;
   let minCorridorDist = Infinity;
+  let nearestCity = "";
   for (let i = 0; i < idaStops.length - 1; i++) {
     const a = idaStops[i];
     const b = idaStops[i + 1];
@@ -2049,9 +2051,10 @@ function estimateRouteDistIda(lat, lon) {
     if (proj.distKm < minCorridorDist) {
       minCorridorDist = proj.distKm;
       bestDistIda = a.distAcum + proj.t * (b.distAcum - a.distAcum);
+      nearestCity = proj.t < 0.5 ? a.cidade : b.cidade;
     }
   }
-  return { distIda: Number(bestDistIda.toFixed(1)), corridorDistKm: minCorridorDist };
+  return { distIda: Number(bestDistIda.toFixed(1)), corridorDistKm: minCorridorDist, nearestCity };
 }
 
 function parseCsvLine(line) {
@@ -2097,7 +2100,8 @@ function parsePardalCsv(csvText, uf) {
     const lon = parseFloat(cols[idxLng]);
     if (Number.isNaN(lat) || Number.isNaN(lon)) continue;
 
-    const { distIda, corridorDistKm } = estimateRouteDistIda(lat, lon);
+    const { distIda, corridorDistKm, nearestCity } = estimateRouteDistIda(lat, lon);
+    // DF mantém todos os radares do DF; GO, BA e MG são filtrados pelo corredor de 45 km da rota escolhida
     const isBrasiliaDF = (uf === "DF");
     if (!isBrasiliaDF && corridorDistKm > CORRIDOR_MAX_KM) continue;
 
@@ -2110,11 +2114,12 @@ function parsePardalCsv(csvText, uf) {
     const dirDegNum = !Number.isNaN(dirDegParsed) ? ((dirDegParsed % 360) + 360) % 360 : null;
 
     const kindLabel = kind === "SECTION" ? "Radar de Trecho" : (kind === "RED_LIGHT" ? "Avanço / Radar" : "Radar Fixo");
-    const cityArea = uf === "DF" ? "Brasília - DF" : (uf === "GO" ? "Goiás - GO" : "Bahia - BA");
+    const ufName = uf === "DF" ? "Brasília - DF" : (uf === "GO" ? "Goiás - GO" : (uf === "BA" ? "Bahia - BA" : "Minas Gerais - MG"));
+    const refText = nearestCity ? `Próx. ${nearestCity}` : ufName;
     parsed.push({
       id: `${uf}-${i}-${lat.toFixed(4)}-${lon.toFixed(4)}`,
       nome: `${kindLabel} (${uf})`,
-      local: `${cityArea} • ${source}${dirDeg ? ` • ${dirDeg}°` : ""}`,
+      local: `${refText} • ${source}${dirDeg ? ` • ${dirDeg}°` : ""}`,
       limite,
       lat,
       lon,
@@ -2144,48 +2149,62 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
   }
 }
 
+function getStatesForRoute(routeKey) {
+  return routeKey === "br040" ? ["DF", "GO", "MG", "BA"] : ["DF", "GO", "BA"];
+}
+
 async function refreshRadarsFromPardal() {
-  radarSyncStatus = "Sincronizando radares DF → Maraú...";
+  const statesToFetch = getStatesForRoute(selectedRouteKey);
+  radarSyncStatus = `Sincronizando radares (${statesToFetch.join(", ")})...`;
+  const cacheKey = `${STORAGE_PREFIX}pardal_radars_cache_v3_${selectedRouteKey}`;
+
   try {
     const responses = await Promise.all(
-      PARDAL_STATES.map(async uf => {
+      statesToFetch.map(async uf => {
         const url = `${PARDAL_RAW_BASE}/${uf}/radares.csv`;
-        const resp = await fetchWithTimeout(url, { cache: "no-store" }, 7000);
+        const resp = await fetchWithTimeout(url, { cache: "no-store" }, 8000);
         if (!resp.ok) throw new Error(`HTTP ${resp.status} em ${uf}`);
         const text = await resp.text();
         return parsePardalCsv(text, uf);
       })
     );
 
-    const postoRosarioRadar = {
-      id: "BR020-POSTO-ROSARIO-BA",
-      nome: "Radar Fixo (BA)",
-      local: "Posto Rosário • Divisa GO/BA",
-      limite: 60,
-      lat: -13.9875,
-      lon: -46.2350,
-      distIda: 406.0,
-      corridorDistKm: 0.1,
-      dirDegNum: null,
-      uf: "BA"
-    };
     const rawList = responses.flat();
-    const hasRosario = rawList.some(r => haversineKm(r.lat, r.lon, postoRosarioRadar.lat, postoRosarioRadar.lon) < 1.5);
-    if (!hasRosario) rawList.push(postoRosarioRadar);
+    if (selectedRouteKey !== "br040") {
+      const postoRosarioRadar = {
+        id: "BR020-POSTO-ROSARIO-BA",
+        nome: "Radar Fixo (BA)",
+        local: "Próx. Posto Rosário (Divisa GO/BA) • DNIT",
+        limite: 60,
+        lat: -13.9875,
+        lon: -46.2350,
+        distIda: selectedRouteKey === "br020_030" ? 330.7 : 337.5,
+        corridorDistKm: 0.1,
+        dirDegNum: null,
+        uf: "BA"
+      };
+      const hasRosario = rawList.some(r => haversineKm(r.lat, r.lon, postoRosarioRadar.lat, postoRosarioRadar.lon) < 1.5);
+      if (!hasRosario) rawList.push(postoRosarioRadar);
+    }
+
     const merged = rawList.sort((a, b) => a.distIda - b.distIda);
     idaRadars = merged;
     _cachedOrderedRadars = null;
-    safeStorage.set(STORAGE_PREFIX + "pardal_radars_cache_v2", JSON.stringify(merged));
-    radarSyncStatus = `${merged.length} radares ativos (DF → Maraú)`;
+    lastRenderedRadarCenter = null;
+    safeStorage.set(cacheKey, JSON.stringify(merged));
+
+    const counts = statesToFetch.map(uf => `${uf}:${merged.filter(r => r.uf === uf).length}`).join(" • ");
+    radarSyncStatus = `${merged.length} radares (${counts})`;
   } catch (err) {
     let fallbackList = [];
     try {
-      fallbackList = JSON.parse(safeStorage.get(STORAGE_PREFIX + "pardal_radars_cache_v2") || safeStorage.get(STORAGE_PREFIX + "pardal_radars_cache") || "[]");
+      fallbackList = JSON.parse(safeStorage.get(cacheKey) || safeStorage.get(STORAGE_PREFIX + "pardal_radars_cache_v2") || "[]");
     } catch (e) {
       fallbackList = [];
     }
     idaRadars = Array.isArray(fallbackList) ? fallbackList : [];
     _cachedOrderedRadars = null;
+    lastRenderedRadarCenter = null;
     radarSyncStatus = idaRadars.length > 0
       ? `${idaRadars.length} radares em cache offline`
       : "Sem conexão para baixar radares";
@@ -2205,7 +2224,7 @@ function getOrderedRadars() {
   if (direction === "volta") {
     _cachedOrderedRadars = idaRadars.slice().reverse().map(r => ({
       ...r,
-      distRoute: Number((TOTAL_DIST_KM - r.distIda).toFixed(1))
+      distRoute: Number(Math.max(0, TOTAL_DIST_KM - r.distIda).toFixed(1))
     }));
   } else {
     _cachedOrderedRadars = idaRadars.map(r => ({
@@ -2259,31 +2278,49 @@ function getRouteCourseAtDistIda(distIda) {
 function isRadarAheadAndCompatible(radar, userCoords, userHeading, approxTraveledKm) {
   const routeCourse = getRouteCourseAtDistIda(radar.distIda);
 
+  // 1. Filtra sentido da via (Ida ou Volta) quando o radar informa o ângulo (direction_deg)
   if (typeof radar.dirDegNum === "number" && !Number.isNaN(radar.dirDegNum)) {
     const refHeading = (typeof userHeading === "number" && !Number.isNaN(userHeading))
       ? userHeading
       : routeCourse;
-    if (refHeading !== null && angularDiffDeg(radar.dirDegNum, refHeading) > 65) {
+    if (refHeading !== null && angularDiffDeg(radar.dirDegNum, refHeading) > 75) {
       return false;
     }
   }
 
+  // 2. Com GPS ativo: determina a posição do motorista ao longo da rota escolhida (Ida ou Volta)
   if (userCoords && typeof userCoords.lat === "number" && typeof userCoords.lon === "number") {
-    const bearingToRadar = calculateBearingDeg(userCoords.lat, userCoords.lon, radar.lat, radar.lon);
-    if (typeof userHeading === "number" && !Number.isNaN(userHeading)) {
-      if (angularDiffDeg(userHeading, bearingToRadar) > 28) {
+    const userEst = estimateRouteDistIda(userCoords.lat, userCoords.lon);
+    const userDistRoute = direction === "volta"
+      ? Math.max(0, TOTAL_DIST_KM - userEst.distIda)
+      : userEst.distIda;
+
+    // Se o motorista está próximo da rota escolhida, considera tudo que está à frente no sentido escolhido (DF, GO, BA, MG)
+    if (userEst.corridorDistKm <= 35) {
+      // Tolerância de 0.3 km atrás para não perder radar muito próximo
+      if (radar.distRoute + 0.3 < userDistRoute) {
         return false;
+      }
+      // Se estiver muito perto (< 3 km) e com bússola ativa, confirma que o radar não ficou para trás
+      const directDist = haversineKm(userCoords.lat, userCoords.lon, radar.lat, radar.lon);
+      if (directDist < 3.0 && typeof userHeading === "number" && !Number.isNaN(userHeading)) {
+        const bearingToRadar = calculateBearingDeg(userCoords.lat, userCoords.lon, radar.lat, radar.lon);
+        if (angularDiffDeg(userHeading, bearingToRadar) > 95) {
+          return false;
+        }
       }
       return true;
     }
-    if (radar.uf === "DF") {
-      return true;
+
+    // Caso o GPS esteja fora do corredor principal (ex.: desvio local)
+    const bearingToRadar = calculateBearingDeg(userCoords.lat, userCoords.lon, radar.lat, radar.lon);
+    if (typeof userHeading === "number" && !Number.isNaN(userHeading)) {
+      return angularDiffDeg(userHeading, bearingToRadar) <= 65;
     }
-    if (routeCourse !== null) {
-      return angularDiffDeg(routeCourse, bearingToRadar) <= 75;
-    }
+    return radar.distRoute >= approxTraveledKm;
   }
 
+  // 3. Sem sinal GPS: usa a quilometragem da última cidade marcada no sentido escolhido (Ida ou Volta)
   return radar.distRoute >= approxTraveledKm;
 }
 
@@ -2356,13 +2393,20 @@ function updateRadarUI() {
 
   if (latestUserCoords) {
     let bestDistKm = Infinity;
+    const userEst = estimateRouteDistIda(latestUserCoords.lat, latestUserCoords.lon);
+    const userDistRoute = direction === "volta"
+      ? Math.max(0, TOTAL_DIST_KM - userEst.distIda)
+      : userEst.distIda;
+
     for (let i = 0; i < radars.length; i++) {
       const r = radars[i];
       if (!isRadarAheadAndCompatible(r, latestUserCoords, latestUserHeading, approxTraveledKm)) {
         continue;
       }
       const straight = haversineKm(latestUserCoords.lat, latestUserCoords.lon, r.lat, r.lon);
-      const distKm = straight * 1.15;
+      // Usa distância ao longo da rota para trechos longos e distância direta para radares próximos
+      const routeDelta = Math.max(0, r.distRoute - userDistRoute);
+      const distKm = straight < 5 ? straight * 1.15 : Math.max(straight * 1.12, routeDelta);
       if (distKm < bestDistKm) {
         bestDistKm = distKm;
         nextRadar = { ...r, distKm };
@@ -2433,7 +2477,7 @@ function updateRadarUI() {
   }
   if (limitEl) limitEl.textContent = String(nextRadar.limite);
   if (titleEl) titleEl.textContent = nextRadar.nome;
-  if (subEl) subEl.textContent = nextRadar.local;
+  if (subEl) subEl.textContent = `${nextRadar.local} • ${radarSyncStatus}`;
   if (distEl) {
     distEl.textContent = calibratedDistKm < 1
       ? `${Math.round(distMeters)} m`
@@ -2453,6 +2497,12 @@ function applyDirectionUI() {
   const titleEl = document.getElementById("route-title");
   if (titleEl) {
     titleEl.textContent = (isVolta ? VOLTA_TITLE : IDA_TITLE) + ` (${routeObj.label})`;
+  }
+  const hudTitleEl = document.getElementById("radar-hud-title");
+  if (hudTitleEl) {
+    hudTitleEl.textContent = isVolta
+      ? `Radar Volta: Maraú → DF (${routeObj.label})`
+      : `Radar Ida: DF → Maraú (${routeObj.label})`;
   }
   const subEl = document.getElementById("route-subtitle");
   if (subEl) {
