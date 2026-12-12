@@ -1501,12 +1501,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
-#page-grupo .video-grid.single-participant {
-    grid-template-columns: minmax(0, 1fr);
-  }
 @media (min-width: 760px) {
   #page-grupo .video-grid {
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 #page-grupo .video-tile {
@@ -1517,23 +1514,10 @@
     overflow: hidden;
     width: 100%;
     aspect-ratio: 4 / 3;
-    min-height: 150px;
-    max-height: 310px;
+    height: auto;
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-#page-grupo .video-tile.local-tile {
-    grid-column: 1 / -1;
-    aspect-ratio: 16 / 10;
-    min-height: 220px;
-    max-height: 390px;
-    border-color: rgba(56, 189, 248, 0.55);
-  }
-#page-grupo .video-grid.single-participant .video-tile.local-tile {
-    aspect-ratio: 4 / 3;
-    min-height: 240px;
-    max-height: 410px;
   }
 #page-grupo .video-tile.speaking {
     border-color: var(--success);
@@ -3870,7 +3854,7 @@ let myName = "";
 let customDisplayName = "";
 let myJoinedAt = 0;
 let inSession = false;
-let micMuted = false;
+let micMuted = true;
 let cameraEnabled = true;
 let facingMode = "user";
 let speakerEnabled = true;
@@ -4008,8 +3992,6 @@ function syncParticipantsFromRoomState(stateOverride) {
 
 function getOrderedParticipants() {
   return Array.from(participantsByPeer.values()).sort((a, b) => {
-    if (a.isLocal && !b.isLocal) return -1;
-    if (!a.isLocal && b.isLocal) return 1;
     if (a.userNumber !== b.userNumber) return a.userNumber - b.userNumber;
     return a.joinedAt - b.joinedAt;
   });
@@ -4507,8 +4489,6 @@ async function joinSession() {
   if (inSession) return;
   inSession = true;
   cameraEnabled = true;
-  micMuted = false;
-  speakerEnabled = true;
 
   if ("BroadcastChannel" in window) {
     sessionChannel = new BroadcastChannel("video_chamada_canal_" + currentSession);
@@ -4591,28 +4571,6 @@ function syncTileElement(tile, item) {
   let vid = tile.querySelector("video");
   let ph = tile.querySelector(".video-placeholder");
 
-  // Mantém um elemento <audio> dedicado para participantes remotos mesmo se a câmera estiver desligada
-  let remAudio = tile.querySelector("audio.remote-audio-el");
-  if (!item.isLocal && item.stream && item.stream.getAudioTracks().length > 0) {
-    if (!remAudio) {
-      remAudio = document.createElement("audio");
-      remAudio.className = "remote-audio-el";
-      remAudio.autoplay = true;
-      remAudio.playsInline = true;
-      tile.appendChild(remAudio);
-    }
-    remAudio.muted = !speakerEnabled;
-    if (remAudio.srcObject !== item.stream) {
-      remAudio.srcObject = item.stream;
-      remAudio.play().catch(() => {});
-    } else if (remAudio.paused) {
-      remAudio.play().catch(() => {});
-    }
-  } else if (remAudio) {
-    remAudio.srcObject = null;
-    remAudio.remove();
-  }
-
   if (wantsVideo) {
     if (ph) {
       ph.remove();
@@ -4624,7 +4582,6 @@ function syncTileElement(tile, item) {
       vid.playsInline = true;
       tile.insertBefore(vid, tile.firstChild);
     }
-    // Evita eco do próprio áudio local, mas reproduz áudio remoto quando o som está ligado
     vid.muted = item.isLocal ? true : !speakerEnabled;
     if (!item.isLocal) {
       vid.dataset.remote = "true";
@@ -4691,7 +4648,6 @@ function renderVideoGrid() {
 
   const ordered = getOrderedParticipants();
   updateOnlineCountUI(ordered.length);
-  grid.classList.toggle("single-participant", ordered.length <= 1);
   const activeKeys = new Set(ordered.map(item => String(item.id)));
 
   Array.from(grid.children).forEach(child => {
@@ -4717,14 +4673,6 @@ window.addEventListener("storage", ev => {
     syncParticipantsFromRoomState();
   }
 });
-
-document.getElementById("page-grupo").addEventListener("pointerdown", () => {
-  if (!speakerEnabled) return;
-  document.querySelectorAll("#page-grupo audio.remote-audio-el, #page-grupo video[data-remote='true']").forEach(el => {
-    el.muted = false;
-    if (el.paused) el.play().catch(() => {});
-  });
-}, { passive: true });
 
 window.addEventListener("beforeunload", () => leaveSession(true));
 
