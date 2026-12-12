@@ -832,8 +832,13 @@
     z-index: 1;
     background: #e5e3df;
     overflow: hidden;
-    touch-action: none;
+    touch-action: pan-x pan-y pinch-zoom;
     --map-rot: 0deg;
+  }
+  #radar-map .leaflet-container,
+  #radar-map .leaflet-tile-pane,
+  #radar-map .leaflet-map-pane {
+    touch-action: pan-x pan-y pinch-zoom;
   }
   .leaflet-control-attribution {
     display: none !important;
@@ -1735,8 +1740,14 @@ function recenterRadarMap() {
 function patchLeafletRotatedDrag() {
   if (typeof L === "undefined" || !L.Draggable || L.Draggable._rotatedDragPatched) return;
   L.Draggable._rotatedDragPatched = true;
+  const origOnDown = L.Draggable.prototype._onDown;
+  L.Draggable.prototype._onDown = function(e) {
+    if (e.touches && e.touches.length > 1) return;
+    return origOnDown.call(this, e);
+  };
   const origOnMove = L.Draggable.prototype._onMove;
   L.Draggable.prototype._onMove = function(e) {
+    if (e.touches && e.touches.length > 1) return;
     if (this._element && this._element.classList && this._element.classList.contains("leaflet-map-pane") && currentMapRotationDeg !== 0) {
       const first = (e.touches && e.touches.length === 1) ? e.touches[0] : e;
       if (first && typeof first.clientX === "number" && this._startPoint) {
@@ -1750,6 +1761,8 @@ function patchLeafletRotatedDrag() {
         const synthetic = {
           clientX: this._startPoint.x + rotDx,
           clientY: this._startPoint.y + rotDy,
+          touches: e.touches,
+          changedTouches: e.changedTouches,
           target: e.target,
           type: e.type,
           preventDefault: () => { if (e.preventDefault) e.preventDefault(); },
@@ -1854,9 +1867,9 @@ function initRadarMap() {
 
   const mapEl = radarMap.getContainer();
   if (mapEl) {
-    mapEl.addEventListener("touchstart", () => {
+    mapEl.addEventListener("touchstart", (ev) => {
       radarMapUserInteracting = true;
-      if (radarMapAutoFollow) {
+      if (ev.touches && ev.touches.length === 1 && radarMapAutoFollow) {
         radarMapAutoFollow = false;
         syncRadarRecenterButton();
       }
