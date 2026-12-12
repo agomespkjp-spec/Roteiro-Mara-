@@ -1616,7 +1616,7 @@ const safeStorage = {
       if (val !== null) return val;
     } catch (e) {}
     try {
-      const match = document.cookie.match(new RegExp("(?:^|; )" + k.replace(/[.*+?^${}()|[\]\]/g, "\$&") + "=([^;]*)"));
+      const match = document.cookie.match(new RegExp("(?:^|; )" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "=([^;]*)"));
       if (match) return decodeURIComponent(match[1]);
     } catch (e) {}
     return this._mem[k] ?? null;
@@ -1901,8 +1901,7 @@ function parseCsvLine(line) {
 }
 
 function parsePardalCsv(csvText, uf) {
-  const lines = csvText.split(/?
-/).filter(l => l.trim().length > 0);
+  const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
   if (lines.length < 2) return [];
   const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
   const idxLat = headers.indexOf("lat");
