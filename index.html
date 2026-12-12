@@ -1575,31 +1575,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-#page-grupo .video-badges {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex-shrink: 0;
-  }
-#page-grupo .mini-badge {
-    font-size: 10px;
-    font-weight: 800;
-    padding: 3px 7px;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    color: #f1f5f9;
-  }
-#page-grupo .mini-badge.on {
-    background: rgba(20, 83, 45, 0.85);
-    border-color: rgba(74, 222, 128, 0.5);
-    color: #bbf7d0;
-  }
-#page-grupo .mini-badge.off {
-    background: rgba(127, 29, 29, 0.85);
-    border-color: rgba(248, 113, 113, 0.5);
-    color: #fecaca;
-  }
 </style>
 </head>
 <body>
@@ -1895,8 +1870,8 @@
 
   <div class="compact-controls" aria-label="Controles rápidos de vídeo e voz">
     <button id="btn-mic" type="button" class="mini-ctrl-btn off" onclick="toggleMic()">
-      <span id="mic-icon" style="display:inline-flex;align-items:center;justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="2" x2="22" y2="22"/></svg></span>
-      <span id="mic-text" style="color:#ef4444;">Mudo</span>
+      <span id="mic-icon">🔇</span>
+      <span id="mic-text">Mudo</span>
     </button>
 
     <button id="btn-cam" type="button" class="mini-ctrl-btn on" onclick="toggleCamera()">
@@ -4041,16 +4016,8 @@ function updateSessionUI() {
 
 function updateControlsUI() {
   const micBtn = document.getElementById("btn-mic");
-  const micIconEl = document.getElementById("mic-icon");
-  const micTextEl = document.getElementById("mic-text");
-  micIconEl.style.display = "inline-flex";
-  micIconEl.style.alignItems = "center";
-  micIconEl.style.justifyContent = "center";
-  micIconEl.innerHTML = micMuted
-    ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`
-    : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`;
-  micTextEl.textContent = micMuted ? "Mudo" : "Mic";
-  micTextEl.style.color = micMuted ? "#ef4444" : "";
+  document.getElementById("mic-icon").textContent = micMuted ? "🔇" : "🎙️";
+  document.getElementById("mic-text").textContent = micMuted ? "Mudo" : "Mic";
   micBtn.className = "mini-ctrl-btn " + (micMuted ? "off" : "on");
 
   const camBtn = document.getElementById("btn-cam");
@@ -4636,10 +4603,6 @@ function syncTileElement(tile, item) {
   }
   overlay.innerHTML = `
     <span class="video-name-label">${item.name}</span>
-    <span class="video-badges">
-      <span class="mini-badge ${item.cameraOn ? "on" : "off"}">${item.cameraOn ? "ON" : "OFF"}</span>
-      <span class="mini-badge ${item.muted ? "off" : "on"}">${item.muted ? "MUDO" : "ON"}</span>
-    </span>
   `;
 }
 
