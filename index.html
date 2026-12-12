@@ -1870,8 +1870,8 @@
 
   <div class="compact-controls" aria-label="Controles rápidos de vídeo e voz">
     <button id="btn-mic" type="button" class="mini-ctrl-btn off" onclick="toggleMic()">
-      <span id="mic-icon">🔇</span>
-      <span id="mic-text">Mudo</span>
+      <span id="mic-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg></span>
+      <span id="mic-text" style="color:#ef4444;">Mudo</span>
     </button>
 
     <button id="btn-cam" type="button" class="mini-ctrl-btn on" onclick="toggleCamera()">
@@ -3837,12 +3837,13 @@ let speakerEnabled = true;
 let localMediaStream = null;
 let sessionChannel = null;
 let heartbeatTimer = null;
+let streamWatchdogTimer = null;
 let renderScheduled = false;
 
 const participantsByPeer = new Map();
 const rtcPeers = new Map();
-
-
+const pendingIceCandidates = new Map();
+const peerNegotiationState = new Map();
 
 function readRoomState() {
   try {
@@ -3926,6 +3927,16 @@ function removeSelfFromRoom() {
   }
 }
 
+function cleanupPeerConnection(peerId) {
+  const pc = rtcPeers.get(peerId);
+  if (pc) {
+    try { pc.close(); } catch (e) {}
+    rtcPeers.delete(peerId);
+  }
+  pendingIceCandidates.delete(peerId);
+  peerNegotiationState.delete(peerId);
+}
+
 function syncParticipantsFromRoomState(stateOverride) {
   const state = stateOverride || readRoomState();
   const staleRemoved = pruneStalePeers(state);
@@ -3936,11 +3947,7 @@ function syncParticipantsFromRoomState(stateOverride) {
   participantsByPeer.forEach((_, peerId) => {
     if (!activeIds.has(peerId) && !remotePeerLastSeen.has(peerId)) {
       participantsByPeer.delete(peerId);
-      const pc = rtcPeers.get(peerId);
-      if (pc) {
-        try { pc.close(); } catch (e) {}
-        rtcPeers.delete(peerId);
-      }
+      cleanupPeerConnection(peerId);
     }
   });
 
@@ -4005,6 +4012,7 @@ function handleNameInput(event) {
 
 function updateSessionUI() {
   const btn = document.getElementById("btn-session-toggle");
+  if (!btn) return;
   if (inSession) {
     btn.className = "btn btn-leave";
     btn.textContent = "📴 Sair";
@@ -4016,8 +4024,17 @@ function updateSessionUI() {
 
 function updateControlsUI() {
   const micBtn = document.getElementById("btn-mic");
-  document.getElementById("mic-icon").textContent = micMuted ? "🔇" : "🎙️";
-  document.getElementById("mic-text").textContent = micMuted ? "Mudo" : "Mic";
+  const micIconEl = document.getElementById("mic-icon");
+  const micTextEl = document.getElementById("mic-text");
+  if (micMuted) {
+    micIconEl.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>`;
+    micTextEl.textContent = "Mudo";
+    micTextEl.style.color = "#ef4444";
+  } else {
+    micIconEl.textContent = "🎙️";
+    micTextEl.textContent = "Mic";
+    micTextEl.style.color = "";
+  }
   micBtn.className = "mini-ctrl-btn " + (micMuted ? "off" : "on");
 
   const camBtn = document.getElementById("btn-cam");
@@ -4031,7 +4048,11 @@ function updateControlsUI() {
   spkBtn.className = "mini-ctrl-btn " + (speakerEnabled ? "on" : "off");
 }
 
-function applyMediaTrackStates() {
+async function applyMediaTrackStates() {
+  if (cameraEnabled && (!localMediaStream || localMediaStream.getVideoTracks().every(t => t.readyState === "ended"))) {
+    await setupLocalMedia(Boolean(localMediaStream));
+    attachLocalTracksToAllPeers();
+  }
   if (localMediaStream) {
     localMediaStream.getAudioTracks().forEach(t => { t.enabled = !micMuted; });
     localMediaStream.getVideoTracks().forEach(t => { t.enabled = cameraEnabled; });
@@ -4064,6 +4085,8 @@ async function switchCameraFacing() {
   if (!inSession) return;
   facingMode = facingMode === "user" ? "environment" : "user";
   await setupLocalMedia(true);
+  attachLocalTracksToAllPeers();
+  scheduleRender();
 }
 
 function toggleSpeaker() {
@@ -4071,6 +4094,9 @@ function toggleSpeaker() {
   updateControlsUI();
   document.querySelectorAll("video[data-remote='true']").forEach(vid => {
     vid.muted = !speakerEnabled;
+    if (speakerEnabled && vid.paused) {
+      vid.play().catch(() => {});
+    }
   });
 }
 
@@ -4109,7 +4135,7 @@ function connectRemoteSignaling() {
 
     function buildConnectPacket() {
       const proto = encodeMqttString("MQTT");
-      const flags = new Uint8Array([0x04, 0x02, 0x00, 0x3c]); // level 4, clean session, keepalive 60s
+      const flags = new Uint8Array([0x04, 0x02, 0x00, 0x3c]);
       const cid = encodeMqttString(clientId);
       const vhLen = proto.length + flags.length + cid.length;
       const rem = encodeRemainingLength(vhLen);
@@ -4207,7 +4233,7 @@ function connectRemoteSignaling() {
       signalWsReady = false;
       if (inSession) {
         clearTimeout(signalReconnectTimer);
-        signalReconnectTimer = setTimeout(connectRemoteSignaling, 2500);
+        signalReconnectTimer = setTimeout(connectRemoteSignaling, 2000);
       }
     };
 
@@ -4286,39 +4312,115 @@ function pruneInactiveRemotePeers() {
     if (now - ts > STALE_MS) {
       remotePeerLastSeen.delete(peerId);
       participantsByPeer.delete(peerId);
-      const pc = rtcPeers.get(peerId);
-      if (pc) {
-        try { pc.close(); } catch (e) {}
-        rtcPeers.delete(peerId);
-      }
+      cleanupPeerConnection(peerId);
       removed = true;
     }
   });
   if (removed) scheduleRender();
 }
 
+async function flushPendingIce(remoteId, pc) {
+  const queue = pendingIceCandidates.get(remoteId);
+  if (!queue || !queue.length) return;
+  pendingIceCandidates.delete(remoteId);
+  for (const cand of queue) {
+    try {
+      await pc.addIceCandidate(new RTCIceCandidate(cand));
+    } catch (e) {}
+  }
+}
+
+function attachLocalTracksToAllPeers() {
+  if (!localMediaStream) return;
+  rtcPeers.forEach((pc, remoteId) => {
+    if (!pc || pc.connectionState === "closed") return;
+    const senders = pc.getSenders();
+    let changed = false;
+    localMediaStream.getTracks().forEach(track => {
+      const sameKindSender = senders.find(s => s.track && s.track.kind === track.kind);
+      if (sameKindSender) {
+        if (sameKindSender.track !== track) {
+          sameKindSender.replaceTrack(track).catch(() => {});
+        }
+      } else {
+        try {
+          pc.addTrack(track, localMediaStream);
+          changed = true;
+        } catch (e) {}
+      }
+    });
+    if (changed && pc.signalingState === "stable") {
+      sendOfferToPeer(remoteId, pc);
+    }
+  });
+}
+
+async function sendOfferToPeer(remoteId, pc) {
+  const neg = peerNegotiationState.get(remoteId) || { makingOffer: false, ignoreOffer: false };
+  if (neg.makingOffer || pc.signalingState !== "stable") return;
+  try {
+    neg.makingOffer = true;
+    peerNegotiationState.set(remoteId, neg);
+    const offer = await pc.createOffer();
+    if (pc.signalingState !== "stable") return;
+    await pc.setLocalDescription(offer);
+    broadcastEvent({ type: "offer", toId: remoteId, sdp: pc.localDescription });
+  } catch (e) {
+  } finally {
+    neg.makingOffer = false;
+    peerNegotiationState.set(remoteId, neg);
+  }
+}
+
 function ensurePeerConnection(remoteId, makeOffer) {
-  if (rtcPeers.has(remoteId)) return rtcPeers.get(remoteId);
+  const existing = rtcPeers.get(remoteId);
+  if (existing && existing.connectionState !== "failed" && existing.connectionState !== "closed") {
+    return existing;
+  }
+  if (existing) cleanupPeerConnection(remoteId);
 
   const pc = new RTCPeerConnection({
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
-      { urls: "stun:stun1.l.google.com:19302" }
+      { urls: "stun:stun1.l.google.com:19302" },
+      { urls: "stun:stun2.l.google.com:19302" }
     ]
   });
 
+  peerNegotiationState.set(remoteId, { makingOffer: false, ignoreOffer: false });
+
   if (localMediaStream) {
-    localMediaStream.getTracks().forEach(track => pc.addTrack(track, localMediaStream));
+    localMediaStream.getTracks().forEach(track => {
+      try { pc.addTrack(track, localMediaStream); } catch (e) {}
+    });
+  } else {
+    try {
+      pc.addTransceiver("video", { direction: "recvonly" });
+      pc.addTransceiver("audio", { direction: "recvonly" });
+    } catch (e) {}
   }
 
   pc.ontrack = event => {
-    const stream = event.streams && event.streams[0];
-    if (!stream) return;
-    const prev = participantsByPeer.get(remoteId);
-    if (prev) {
-      participantsByPeer.set(remoteId, { ...prev, stream });
-      scheduleRender();
+    let stream = event.streams && event.streams[0];
+    const prev = participantsByPeer.get(remoteId) || {
+      id: remoteId,
+      userNumber: 0,
+      name: "Usuário",
+      joinedAt: Date.now(),
+      muted: false,
+      cameraOn: true,
+      speaking: false,
+      isLocal: false
+    };
+    if (!stream) {
+      stream = prev.stream || new MediaStream();
+      if (!stream.getTracks().some(t => t.id === event.track.id)) {
+        stream.addTrack(event.track);
+      }
     }
+    event.track.onunmute = () => scheduleRender();
+    participantsByPeer.set(remoteId, { ...prev, stream });
+    scheduleRender();
   };
 
   pc.onicecandidate = event => {
@@ -4327,15 +4429,29 @@ function ensurePeerConnection(remoteId, makeOffer) {
     }
   };
 
+  pc.oniceconnectionstatechange = () => {
+    const st = pc.iceConnectionState;
+    if (st === "connected" || st === "completed") {
+      scheduleRender();
+    } else if (st === "failed" || st === "disconnected") {
+      setTimeout(() => {
+        if (inSession && rtcPeers.get(remoteId) === pc &&
+            (pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected")) {
+          cleanupPeerConnection(remoteId);
+          if (myPeerId < remoteId) {
+            ensurePeerConnection(remoteId, true);
+          } else {
+            broadcastEvent({ type: "renegotiate-request", toId: remoteId });
+          }
+        }
+      }, 2200);
+    }
+  };
+
   rtcPeers.set(remoteId, pc);
 
   if (makeOffer) {
-    pc.createOffer()
-      .then(offer => pc.setLocalDescription(offer))
-      .then(() => {
-        broadcastEvent({ type: "offer", toId: remoteId, sdp: pc.localDescription });
-      })
-      .catch(() => {});
+    sendOfferToPeer(remoteId, pc);
   }
   return pc;
 }
@@ -4361,38 +4477,68 @@ async function onSessionMessage(msg) {
         speaking: !micMuted
       });
     }
-    if (!rtcPeers.has(remoteId)) {
-      const shouldInitiate = msg.type === "join" || (msg.type === "roster" && myPeerId < remoteId);
+    const existingPc = rtcPeers.get(remoteId);
+    const prevPart = participantsByPeer.get(remoteId);
+    const missingRemoteStream = existingPc && prevPart && prevPart.cameraOn &&
+      (!prevPart.stream || prevPart.stream.getVideoTracks().length === 0);
+
+    if (!existingPc || existingPc.connectionState === "failed" || existingPc.connectionState === "closed") {
+      const shouldInitiate = msg.type === "join" || (msg.type === "roster" && myPeerId < remoteId) ||
+        (msg.type === "heartbeat" && myPeerId < remoteId);
       ensurePeerConnection(remoteId, shouldInitiate);
+    } else if (missingRemoteStream && existingPc.signalingState === "stable" && myPeerId < remoteId) {
+      sendOfferToPeer(remoteId, existingPc);
+    }
+  } else if (msg.type === "renegotiate-request") {
+    const pc = ensurePeerConnection(remoteId, false);
+    if (pc.signalingState === "stable") {
+      sendOfferToPeer(remoteId, pc);
     }
   } else if (msg.type === "leave") {
     remotePeerLastSeen.delete(remoteId);
     participantsByPeer.delete(remoteId);
-    const pc = rtcPeers.get(remoteId);
-    if (pc) {
-      try { pc.close(); } catch (e) {}
-      rtcPeers.delete(remoteId);
-    }
+    cleanupPeerConnection(remoteId);
     syncParticipantsFromRoomState();
     scheduleRender();
   } else if (msg.type === "offer" && msg.sdp) {
     upsertRemoteParticipant(msg);
     const pc = ensurePeerConnection(remoteId, false);
+    const neg = peerNegotiationState.get(remoteId) || { makingOffer: false, ignoreOffer: false };
+    const polite = myPeerId > remoteId;
+    const offerCollision = neg.makingOffer || pc.signalingState !== "stable";
+
+    neg.ignoreOffer = !polite && offerCollision;
+    peerNegotiationState.set(remoteId, neg);
+    if (neg.ignoreOffer) return;
+
     try {
+      if (offerCollision && polite) {
+        await pc.setLocalDescription({ type: "rollback" });
+      }
       await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+      await flushPendingIce(remoteId, pc);
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       broadcastEvent({ type: "answer", toId: remoteId, sdp: pc.localDescription });
     } catch (e) {}
   } else if (msg.type === "answer" && msg.sdp) {
     const pc = rtcPeers.get(remoteId);
-    if (pc && pc.signalingState !== "stable") {
-      try { await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)); } catch (e) {}
+    if (pc && pc.signalingState === "have-local-offer") {
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        await flushPendingIce(remoteId, pc);
+      } catch (e) {}
     }
   } else if (msg.type === "ice" && msg.candidate) {
     const pc = rtcPeers.get(remoteId);
-    if (pc) {
-      try { await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch (e) {}
+    if (pc && pc.remoteDescription && pc.remoteDescription.type) {
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+      } catch (e) {}
+    } else {
+      const queue = pendingIceCandidates.get(remoteId) || [];
+      queue.push(msg.candidate);
+      pendingIceCandidates.set(remoteId, queue);
     }
   }
 }
@@ -4451,12 +4597,37 @@ function startHeartbeat() {
     registerSelfInRoom();
     broadcastEvent({ type: "heartbeat" });
   }, HEARTBEAT_MS);
+
+  if (streamWatchdogTimer) clearInterval(streamWatchdogTimer);
+  streamWatchdogTimer = setInterval(() => {
+    if (!inSession) return;
+    document.querySelectorAll("#video-grid video").forEach(v => {
+      if (v.srcObject && v.paused) {
+        v.play().catch(() => {});
+      }
+    });
+    participantsByPeer.forEach((p, peerId) => {
+      if (!p.isLocal && p.cameraOn && (!p.stream || p.stream.getVideoTracks().length === 0)) {
+        const pc = rtcPeers.get(peerId);
+        if (!pc || pc.connectionState === "failed" || pc.connectionState === "closed") {
+          ensurePeerConnection(peerId, myPeerId < peerId);
+        } else if (pc.signalingState === "stable") {
+          if (myPeerId < peerId) sendOfferToPeer(peerId, pc);
+          else broadcastEvent({ type: "renegotiate-request", toId: peerId });
+        }
+      }
+    });
+  }, 3000);
 }
 
 function stopHeartbeat() {
   if (heartbeatTimer) {
     clearInterval(heartbeatTimer);
     heartbeatTimer = null;
+  }
+  if (streamWatchdogTimer) {
+    clearInterval(streamWatchdogTimer);
+    streamWatchdogTimer = null;
   }
 }
 
@@ -4473,21 +4644,12 @@ async function joinSession() {
   registerSelfInRoom();
   updateSessionUI();
   updateControlsUI();
-  connectRemoteSignaling();
-  startHeartbeat();
 
   await setupLocalMedia(false);
 
-  rtcPeers.forEach(pc => {
-    if (localMediaStream) {
-      const existingKinds = new Set(pc.getSenders().map(s => s.track && s.track.kind));
-      localMediaStream.getTracks().forEach(track => {
-        if (!existingKinds.has(track.kind)) {
-          pc.addTrack(track, localMediaStream);
-        }
-      });
-    }
-  });
+  connectRemoteSignaling();
+  startHeartbeat();
+  attachLocalTracksToAllPeers();
 
   broadcastEvent({
     type: "join",
@@ -4511,8 +4673,7 @@ function leaveSession(notifyPeers = true) {
   myName = "";
   myJoinedAt = 0;
 
-  rtcPeers.forEach(pc => { try { pc.close(); } catch (e) {} });
-  rtcPeers.clear();
+  Array.from(rtcPeers.keys()).forEach(peerId => cleanupPeerConnection(peerId));
   remotePeerLastSeen.clear();
   participantsByPeer.clear();
 
@@ -4542,7 +4703,11 @@ function syncTileElement(tile, item) {
   const isSpeaking = Boolean(item.speaking && !item.muted);
   tile.className = "video-tile" + (item.isLocal ? " local-tile" : "") + (isSpeaking ? " speaking" : "");
 
-  const wantsVideo = Boolean(item.stream && item.cameraOn);
+  const hasLiveVideoTrack = Boolean(
+    item.stream &&
+    item.stream.getVideoTracks().some(t => t.readyState === "live")
+  );
+  const wantsVideo = Boolean(item.stream && item.cameraOn && hasLiveVideoTrack);
   let vid = tile.querySelector("video");
   let ph = tile.querySelector(".video-placeholder");
 
@@ -4555,6 +4720,11 @@ function syncTileElement(tile, item) {
       vid = document.createElement("video");
       vid.autoplay = true;
       vid.playsInline = true;
+      vid.setAttribute("playsinline", "");
+      vid.setAttribute("webkit-playsinline", "");
+      vid.onloadedmetadata = () => {
+        vid.play().catch(() => {});
+      };
       tile.insertBefore(vid, tile.firstChild);
     }
     vid.muted = item.isLocal ? true : !speakerEnabled;
