@@ -2236,15 +2236,17 @@ function initRadarMap() {
   applyHeadingUpMapRotation(getEffectiveRoadCourseDeg());
 }
 
-function drawRadarRoutePolyline() {
-  if (!radarMap || typeof L === "undefined") return;
+let routeGeometryCache = {};
+let activeRouteFetchId = 0;
+
+function renderPolylineCoords(latlngs) {
+  if (!radarMap || typeof L === "undefined" || !latlngs || latlngs.length < 2) return;
   if (radarRouteCasingPolyline) {
     try { radarMap.removeLayer(radarRouteCasingPolyline); } catch (e) {}
   }
   if (radarRoutePolyline) {
     try { radarMap.removeLayer(radarRoutePolyline); } catch (e) {}
   }
-  const latlngs = stops.map(s => [s.lat, s.lon]);
   radarRouteCasingPolyline = L.polyline(latlngs, {
     color: "#1e40af",
     weight: 8,
@@ -2260,6 +2262,59 @@ function drawRadarRoutePolyline() {
     lineCap: "round",
     lineJoin: "round"
   }).addTo(radarMap);
+}
+
+async function drawRadarRoutePolyline() {
+  if (!radarMap || typeof L === "undefined") return;
+  const routeKey = selectedRouteKey + "_" + direction;
+  const fetchId = ++activeRouteFetchId;
+
+  // Desenha imediatamente o traçado em cache se já existir
+  if (routeGeometryCache[routeKey] && routeGeometryCache[routeKey].length > 1) {
+    renderPolylineCoords(routeGeometryCache[routeKey]);
+    return;
+  }
+
+  // Fallback instantâneo (ou offline) via localStorage
+  const storageKey = STORAGE_PREFIX + "osrm_geom_" + routeKey;
+  try {
+    const saved = safeStorage.get(storageKey);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 1) {
+        routeGeometryCache[routeKey] = parsed;
+        renderPolylineCoords(parsed);
+        return;
+      }
+    }
+  } catch (e) {}
+
+  // Enquanto carrega a rota real da BR, exibe o traçado básico
+  const fallbackLatLngs = stops.map(s => [s.lat, s.lon]);
+  renderPolylineCoords(fallbackLatLngs);
+
+  try {
+    // Monta coordenadas lon,lat para a API OSRM seguir exatamente as rodovias (BRs)
+    const coordsParam = stops.map(s => `${s.lon},${s.lat}`).join(";");
+    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordsParam}?overview=full&geometries=geojson&steps=false`;
+    const resp = await fetchWithTimeout(osrmUrl, { cache: "default" }, 12000);
+    if (!resp.ok) throw new Error(`OSRM HTTP ${resp.status}`);
+    const data = await resp.json();
+    if (fetchId !== activeRouteFetchId) return;
+
+    if (data && data.routes && data.routes[0] && data.routes[0].geometry && Array.isArray(data.routes[0].geometry.coordinates)) {
+      const roadLatLngs = data.routes[0].geometry.coordinates.map(pt => [pt[1], pt[0]]);
+      if (roadLatLngs.length > 1) {
+        routeGeometryCache[routeKey] = roadLatLngs;
+        try {
+          safeStorage.set(storageKey, JSON.stringify(roadLatLngs));
+        } catch (e) {}
+        renderPolylineCoords(roadLatLngs);
+      }
+    }
+  } catch (err) {
+    // Em caso de falha/offline, mantém o fallback já renderizado
+  }
 }
 
 function renderRadarsOnMap(nextRadarId, forceRender = false) {
