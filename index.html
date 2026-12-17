@@ -2064,14 +2064,53 @@ function recenterRadarMap() {
 function patchLeafletRotatedDrag() {
   if (typeof L === "undefined" || !L.Draggable || L.Draggable._rotatedDragPatched) return;
   L.Draggable._rotatedDragPatched = true;
+
   const origOnDown = L.Draggable.prototype._onDown;
   L.Draggable.prototype._onDown = function(e) {
     if (e.touches && e.touches.length > 1) return;
-    return origOnDown.call(this, e);
+    const isMapPane = this._element && this._element.classList && this._element.classList.contains("leaflet-map-pane");
+    if (isMapPane) {
+      this._rotStartClient = null;
+      this._rotLastOffset = new L.Point(0, 0);
+    }
+    const res = origOnDown.call(this, e);
+    if (isMapPane && this._moving) {
+      const first = (e.touches && e.touches[0]) ? e.touches[0] : e;
+      this._rotStartClient = new L.Point(first.clientX, first.clientY);
+      this._rotStartPos = L.DomUtil.getPosition(this._element);
+    }
+    return res;
   };
+
   const origOnMove = L.Draggable.prototype._onMove;
   L.Draggable.prototype._onMove = function(e) {
     if (e.touches && e.touches.length > 1) return;
+    const isMapPane = this._element && this._element.classList && this._element.classList.contains("leaflet-map-pane");
+    if (isMapPane && this._moving && this._rotStartClient) {
+      const first = (e.touches && e.touches[0]) ? e.touches[0] : e;
+      const dx = first.clientX - this._rotStartClient.x;
+      const dy = first.clientY - this._rotStartClient.y;
+      const rad = ((currentMapRotationDeg || 0) * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      // Transforma o vetor do dedo na tela para o sistema de coordenadas rotacionado do mapa
+      const rdx = dx * cos - dy * sin;
+      const rdy = dx * sin + dy * cos;
+
+      const offset = new L.Point(rdx, rdy);
+      if (!this._moved) {
+        if (Math.abs(rdx) < (this.options.clickTolerance || 3) && Math.abs(rdy) < (this.options.clickTolerance || 3)) {
+          return;
+        }
+        this.fire("dragstart");
+        this._moved = true;
+        this._startPos = this._rotStartPos.clone();
+      }
+      this._newPos = this._startPos.add(offset);
+      L.DomUtil.setPosition(this._element, this._newPos);
+      this.fire("drag", { originalEvent: e });
+      return;
+    }
     return origOnMove.call(this, e);
   };
 }
