@@ -843,13 +843,13 @@
     z-index: 1;
     background: #e5e3df;
     overflow: hidden;
-    touch-action: pan-x pan-y pinch-zoom;
+    touch-action: none;
     --map-rot: 0deg;
   }
   #radar-map .leaflet-container,
   #radar-map .leaflet-tile-pane,
   #radar-map .leaflet-map-pane {
-    touch-action: pan-x pan-y pinch-zoom;
+    touch-action: none;
   }
   .leaflet-control-attribution {
     display: none !important;
@@ -2072,29 +2072,6 @@ function patchLeafletRotatedDrag() {
   const origOnMove = L.Draggable.prototype._onMove;
   L.Draggable.prototype._onMove = function(e) {
     if (e.touches && e.touches.length > 1) return;
-    if (this._element && this._element.classList && this._element.classList.contains("leaflet-map-pane") && currentMapRotationDeg !== 0) {
-      const first = (e.touches && e.touches.length === 1) ? e.touches[0] : e;
-      if (first && typeof first.clientX === "number" && this._startPoint) {
-        const dx = first.clientX - this._startPoint.x;
-        const dy = first.clientY - this._startPoint.y;
-        const rad = (currentMapRotationDeg * Math.PI) / 180;
-        const cos = Math.cos(rad);
-        const sin = Math.sin(rad);
-        const rotDx = dx * cos - dy * sin;
-        const rotDy = dx * sin + dy * cos;
-        const synthetic = {
-          clientX: this._startPoint.x + rotDx,
-          clientY: this._startPoint.y + rotDy,
-          touches: e.touches,
-          changedTouches: e.changedTouches,
-          target: e.target,
-          type: e.type,
-          preventDefault: () => { if (e.preventDefault) e.preventDefault(); },
-          stopPropagation: () => { if (e.stopPropagation) e.stopPropagation(); }
-        };
-        return origOnMove.call(this, synthetic);
-      }
-    }
     return origOnMove.call(this, e);
   };
 }
