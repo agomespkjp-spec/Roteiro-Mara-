@@ -3881,6 +3881,9 @@ const ROOM_STORAGE_PREFIX = "video_chamada_room_v7_";
 const HEARTBEAT_MS = 1500;
 const STALE_MS = 6500;
 const DEFAULT_GROUP_ROOM = "MARAU-GRUPO-GERAL";
+// Servidor TURN: necessário para conectar pelo 4G/5G e redes restritas. Preencha com os seus dados, ex.:
+// { urls: ["turn:SEU_SERVIDOR:3478", "turns:SEU_SERVIDOR:443?transport=tcp"], username: "USUARIO", credential: "SENHA" }
+const TURN_SERVERS = [];
 
 function resolveSessionId() {
   try {
@@ -4260,42 +4263,39 @@ function connectRemoteSignaling() {
       ws.send(buildConnectPacket());
     };
 
-    ws.onmessage = ev => {
-      const buf = new Uint8Array(ev.data);
-      if (buf.length < 2) return;
-      const pktType = buf[0] & 0xf0;
-      if (pktType === 0x20) {
+    let pending = new Uint8Array(0);
+    function handlePacket(type, body) {
+      if (type === 0x20) {
         signalWsReady = true;
         ws.send(buildSubscribePacket(topic));
-        broadcastEvent({
-          type: "join",
-          userNumber: myUserNumber,
-          name: myName,
-          joinedAt: myJoinedAt,
-          muted: micMuted,
-          cameraOn: cameraEnabled,
-          speaking: !micMuted
-        });
-      } else if (pktType === 0x30) {
-        let idx = 1;
-        let mult = 1;
-        let remLen = 0;
-        let digit = 0;
-        do {
-          digit = buf[idx++];
-          remLen += (digit & 127) * mult;
-          mult *= 128;
-        } while ((digit & 128) !== 0 && idx < buf.length);
-        const end = idx + remLen;
-        if (idx + 2 > end) return;
-        const topicLen = (buf[idx] << 8) | buf[idx + 1];
-        idx += 2 + topicLen;
-        if (idx >= end) return;
-        const jsonStr = new TextDecoder().decode(buf.slice(idx, end));
+        broadcastEvent({ type: "join" });
+      } else if (type === 0x30 && body.length > 2) {
+        const start = 2 + ((body[0] << 8) | body[1]);
         try {
-          const parsed = JSON.parse(jsonStr);
-          onSessionMessage(parsed);
+          onSessionMessage(JSON.parse(new TextDecoder().decode(body.subarray(start))));
         } catch (e) {}
+      }
+    }
+
+    ws.onmessage = ev => {
+      const chunk = new Uint8Array(ev.data);
+      const joined = new Uint8Array(pending.length + chunk.length);
+      joined.set(pending);
+      joined.set(chunk, pending.length);
+      pending = joined;
+      while (pending.length >= 2) {
+        let idx = 1, mult = 1, len = 0, digit;
+        do {
+          if (idx >= pending.length) return;
+          digit = pending[idx++];
+          len += (digit & 127) * mult;
+          mult *= 128;
+        } while (digit & 128);
+        if (pending.length < idx + len) return;
+        const type = pending[0] & 0xf0;
+        const body = pending.slice(idx, idx + len);
+        pending = pending.slice(idx + len);
+        handlePacket(type, body);
       }
     };
 
@@ -4427,6 +4427,11 @@ function attachLocalTracksToAllPeers() {
 }
 
 async function sendOfferToPeer(remoteId, pc) {
+  // Só o aparelho de menor ID cria ofertas; o outro pede que ele renegocie.
+  if (myPeerId > remoteId) {
+    broadcastEvent({ type: "renegotiate-request", toId: remoteId });
+    return;
+  }
   const neg = peerNegotiationState.get(remoteId) || { makingOffer: false, ignoreOffer: false };
   if (neg.makingOffer || pc.signalingState !== "stable") return;
   try {
@@ -4454,7 +4459,8 @@ function ensurePeerConnection(remoteId, makeOffer) {
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
       { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun2.l.google.com:19302" }
+      { urls: "stun:stun2.l.google.com:19302" },
+      ...TURN_SERVERS
     ]
   });
 
@@ -4682,6 +4688,9 @@ function startHeartbeat() {
         const pc = rtcPeers.get(peerId);
         if (!pc || pc.connectionState === "failed" || pc.connectionState === "closed") {
           ensurePeerConnection(peerId, myPeerId < peerId);
+        } else if (pc.signalingState === "have-local-offer") {
+          // Resposta perdida: reenvia a mesma oferta
+          broadcastEvent({ type: "offer", toId: peerId, sdp: pc.localDescription });
         } else if (pc.signalingState === "stable") {
           if (myPeerId < peerId) sendOfferToPeer(peerId, pc);
           else broadcastEvent({ type: "renegotiate-request", toId: peerId });
@@ -4828,7 +4837,8 @@ function syncTileElement(tile, item) {
     if (!ph) {
       ph = document.createElement("div");
       ph.className = "video-placeholder";
-      ph.innerHTML = `<div class="avatar-circle">${code}</div>`;
+      ph.innerHTML = `<div class="avatar-circle"></div>`;
+      ph.firstChild.textContent = code;
       tile.insertBefore(ph, tile.firstChild);
     } else {
       const av = ph.querySelector(".avatar-circle");
@@ -4842,9 +4852,13 @@ function syncTileElement(tile, item) {
     overlay.className = "video-overlay-bar";
     tile.appendChild(overlay);
   }
-  overlay.innerHTML = `
-    <span class="video-name-label">${item.name}</span>
-  `;
+  let label = overlay.querySelector(".video-name-label");
+  if (!label) {
+    label = document.createElement("span");
+    label.className = "video-name-label";
+    overlay.appendChild(label);
+  }
+  label.textContent = item.name;
 }
 
 function updateOnlineCountUI(count) {
