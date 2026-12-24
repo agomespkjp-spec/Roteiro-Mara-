@@ -2074,7 +2074,7 @@ function patchLeafletRotatedDrag() {
       this._rotLastOffset = new L.Point(0, 0);
     }
     const res = origOnDown.call(this, e);
-    if (isMapPane && this._moving) {
+    if (isMapPane && this._enabled) {
       const first = (e.touches && e.touches[0]) ? e.touches[0] : e;
       this._rotStartClient = new L.Point(first.clientX, first.clientY);
       this._rotStartPos = L.DomUtil.getPosition(this._element);
@@ -2086,7 +2086,8 @@ function patchLeafletRotatedDrag() {
   L.Draggable.prototype._onMove = function(e) {
     if (e.touches && e.touches.length > 1) return;
     const isMapPane = this._element && this._element.classList && this._element.classList.contains("leaflet-map-pane");
-    if (isMapPane && this._moving && this._rotStartClient) {
+    if (isMapPane && this._rotStartClient) {
+      if (e.cancelable) e.preventDefault();
       const first = (e.touches && e.touches[0]) ? e.touches[0] : e;
       const dx = first.clientX - this._rotStartClient.x;
       const dy = first.clientY - this._rotStartClient.y;
@@ -2106,6 +2107,7 @@ function patchLeafletRotatedDrag() {
         this._moved = true;
         this._startPos = this._rotStartPos.clone();
       }
+      this._moving = true;
       this._newPos = this._startPos.add(offset);
       L.DomUtil.setPosition(this._element, this._newPos);
       this.fire("drag", { originalEvent: e });
@@ -4508,6 +4510,7 @@ function ensurePeerConnection(remoteId, makeOffer) {
 
   pc.oniceconnectionstatechange = () => {
     const st = pc.iceConnectionState;
+    scheduleRender();
     if (st === "connected" || st === "completed") {
       scheduleRender();
     } else if (st === "failed" || st === "disconnected") {
@@ -4858,7 +4861,15 @@ function syncTileElement(tile, item) {
     label.className = "video-name-label";
     overlay.appendChild(label);
   }
-  label.textContent = item.name;
+  const pc = item.isLocal ? null : rtcPeers.get(item.id);
+  const st = pc ? pc.iceConnectionState : "";
+  const ok = st === "connected" || st === "completed";
+  label.textContent = item.name + (item.isLocal || ok ? "" : st === "failed" || st === "disconnected" ? " • sem conexão" : " • conectando...");
+  // Toque no quadro para iniciar o vídeo, caso o navegador tenha bloqueado
+  tile.onclick = () => {
+    const v = tile.querySelector("video");
+    if (v) v.play().catch(() => {});
+  };
 }
 
 function updateOnlineCountUI(count) {
