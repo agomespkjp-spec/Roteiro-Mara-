@@ -3327,6 +3327,17 @@ function formatKmInt(km) {
   return Math.round(km).toLocaleString("pt-BR") + " km";
 }
 
+const CITY_RADIUS_KM = 3;
+function getCityBeingPassed(coords) {
+  if (!coords || typeof coords.lat !== "number") return null;
+  let best = null, bestDist = CITY_RADIUS_KM;
+  stops.forEach(s => {
+    const d = haversineKm(coords.lat, coords.lon, s.lat, s.lon);
+    if (d <= bestDist) { best = s; bestDist = d; }
+  });
+  return best;
+}
+
 function updateProgressGraphic(liveUserCoords) {
   if (activeTabKey !== "estatistica") return;
   const activeIdx = (passedUpToIndex >= 0 && passedUpToIndex < stops.length) ? passedUpToIndex : 0;
@@ -3356,7 +3367,12 @@ function updateProgressGraphic(liveUserCoords) {
   document.getElementById("car-marker").style.left = trackPosPct + "%";
   document.getElementById("bottom-stats-marker").style.left = trackPosPct + "%";
 
-  document.getElementById("car-city-name").textContent = currentStop.cidade;
+  // Nome da cidade só aparece enquanto o GPS está nela
+  const nameEl = document.getElementById("car-city-name");
+  const nearCity = getCityBeingPassed(liveUserCoords || latestUserCoords);
+  nameEl.textContent = nearCity ? nearCity.cidade : "";
+  nameEl.style.display = nearCity ? "" : "none";
+  nameEl.parentElement.style.justifyContent = "center";
   document.getElementById("car-city-pct").textContent = pct.toFixed(1).replace(".", ",") + "%";
   document.getElementById("stat-rem").textContent = formatRemainingHours(remMins) + " / " + formatKmInt(remKm);
 
