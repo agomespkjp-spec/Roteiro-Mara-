@@ -650,6 +650,12 @@
     font-weight: 700;
     color: rgba(255, 255, 255, 0.88);
   }
+  .next-city-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .next-city-cols { display: inline-flex; gap: 6px; flex-shrink: 0; }
+  .next-city-cols > span { box-sizing: border-box; width: 76px; text-align: center; }
+  /* mesma largura interna do balão (borda de 1px) para alinhar os títulos */
+  .next-city-row { column-gap: 8px; }
+  .next-city-head { padding: 0; }
   .next-city-dist-badge {
     background: rgba(56, 189, 248, 0.18);
     border: 1px solid rgba(56, 189, 248, 0.5);
@@ -1213,6 +1219,7 @@
     .next-city-row { padding-top: 8px; }
     .next-city-name { font-size: 16px; }
     .next-city-row.secondary .next-city-name { font-size: 15px; }
+    .next-city-cols > span { width: 92px; }
     .next-city-dist-badge { font-size: 15px; padding: 4px 12px; border-radius: 9px; }
     .next-city-row.secondary .next-city-dist-badge { font-size: 14px; }
     .speedometer-section {
@@ -1731,7 +1738,13 @@
 
       <div class="stats-grid">
         <div class="next-city-card">
-          <span class="next-city-caption">Próximas 3 cidades</span>
+          <div class="next-city-head">
+            <span class="next-city-caption">Próximas 3 cidades</span>
+            <span class="next-city-cols">
+              <span class="next-city-caption next-city-col">Distância</span>
+              <span class="next-city-caption next-city-col">Tempo</span>
+            </span>
+          </div>
           <div id="next-cities-list" class="next-cities-list"></div>
         </div>
 
@@ -3408,7 +3421,7 @@ function updateProgressGraphic(liveUserCoords) {
         const rowCls = idx === 0 ? "next-city-row" : "next-city-row secondary";
         return `<div class="${rowCls}">
           <span class="next-city-name">${st.cidade}</span>
-          <span style="display:inline-flex;gap:6px;flex-shrink:0;">
+          <span class="next-city-cols">
             <span class="next-city-dist-badge">${distStr}</span>
             <span class="next-city-dist-badge">${formatRemainingHours(Math.max(0, Math.round(minsAtKm(st.distAcum) - minsAtKm(st.distAcum - distKm))))}</span>
           </span>
