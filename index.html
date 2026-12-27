@@ -2004,6 +2004,7 @@ let radarMapZoomLevel = 16;
 let currentMapRotationDeg = 0;
 let radarMapAutoFollow = true;
 let radarMapUserInteracting = false;
+let radarManualRotDeg = null; // giro escolhido com 2 dedos (null = automático)
 let lastRenderedRadarCenter = null;
 let lastRenderedNextRadarId = undefined;
 let lastRenderedRadarCount = -1;
@@ -2051,6 +2052,7 @@ function syncRadarRecenterButton() {
 }
 
 function recenterRadarMap() {
+  radarManualRotDeg = null;
   radarMapAutoFollow = true;
   syncRadarRecenterButton();
   if (!radarMap) return;
@@ -2123,7 +2125,8 @@ function applyHeadingUpMapRotation(headingDeg) {
     ? ((headingDeg % 360) + 360) % 360
     : getEffectiveRoadCourseDeg();
 
-  let delta = ((h - currentMapRotationDeg + 540) % 360) - 180;
+  const target = radarManualRotDeg === null ? h : radarManualRotDeg;
+  let delta = ((target - currentMapRotationDeg + 540) % 360) - 180;
   currentMapRotationDeg += delta;
   const rotStr = `${currentMapRotationDeg.toFixed(1)}deg`;
 
@@ -2147,7 +2150,7 @@ function applyHeadingUpMapRotation(headingDeg) {
 
   const carRot = document.getElementById("gps-car-rotator");
   if (carRot) {
-    carRot.style.transform = `rotate(${rotStr})`;
+    carRot.style.transform = `rotate(${radarManualRotDeg === null ? rotStr : h.toFixed(1) + "deg"})`;
   }
 }
 
@@ -2209,6 +2212,34 @@ function initRadarMap() {
 
   const mapEl = radarMap.getContainer();
   if (mapEl) {
+    // Giro do mapa com 2 dedos
+    let twist = null;
+    const fingerAngle = t => Math.atan2(t[1].clientY - t[0].clientY, t[1].clientX - t[0].clientX) * 180 / Math.PI;
+    mapEl.addEventListener("touchstart", (ev) => {
+      twist = ev.touches.length === 2
+        ? { angle: fingerAngle(ev.touches), rot: currentMapRotationDeg, active: false }
+        : null;
+    }, { passive: true, capture: true });
+    mapEl.addEventListener("touchmove", (ev) => {
+      if (!twist || ev.touches.length !== 2) return;
+      if (ev.cancelable) ev.preventDefault();
+      let d = ((fingerAngle(ev.touches) - twist.angle + 540) % 360) - 180;
+      if (!twist.active) {
+        if (Math.abs(d) < 8) return; // só zoom, sem girar
+        twist.active = true;
+        twist.angle = fingerAngle(ev.touches);
+        d = 0;
+        radarMapUserInteracting = true;
+        radarMapAutoFollow = false;
+        syncRadarRecenterButton();
+      }
+      radarManualRotDeg = twist.rot - d;
+      applyHeadingUpMapRotation(getEffectiveRoadCourseDeg());
+    }, { passive: false, capture: true });
+    ["touchend", "touchcancel"].forEach(n => mapEl.addEventListener(n, (ev) => {
+      if (ev.touches.length < 2) twist = null;
+    }, { passive: true, capture: true }));
+
     mapEl.addEventListener("touchstart", (ev) => {
       radarMapUserInteracting = true;
       if (ev.touches && ev.touches.length === 1 && radarMapAutoFollow) {
