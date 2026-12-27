@@ -2282,57 +2282,144 @@ function renderPolylineCoords(latlngs) {
   }).addTo(radarMap);
 }
 
-async function drawRadarRoutePolyline() {
-  if (!radarMap || typeof L === "undefined") return;
-  const routeKey = selectedRouteKey + "_" + direction;
-  const fetchId = ++activeRouteFetchId;
+/* ===== KM PELA ESTRADA (OSRM) SEM ENTRADAS NAS CIDADES ===== */
+const ROAD_PREFIX = STORAGE_PREFIX + "road_v1_";
+let roadGeom = {};
+let roadPending = {};
+var roadReady = false;
 
-  // Desenha imediatamente o traçado em cache se já existir
-  if (routeGeometryCache[routeKey] && routeGeometryCache[routeKey].length > 1) {
-    renderPolylineCoords(routeGeometryCache[routeKey]);
-    return;
+// Recebe [[lat,lon]] e as paradas; corta trechos de "entra e volta" e mede cada parada na estrada
+function buildRoad(raw, list) {
+  const pts = [raw[0]];
+  for (let i = 1; i < raw.length; i++) {
+    const a = raw[i - 1], b = raw[i];
+    const n = Math.max(1, Math.ceil(haversineKm(a[0], a[1], b[0], b[1]) / 0.03));
+    for (let k = 1; k <= n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
   }
-
-  // Fallback instantâneo (ou offline) via localStorage
-  const storageKey = STORAGE_PREFIX + "osrm_geom_" + routeKey;
-  try {
-    const saved = safeStorage.get(storageKey);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 1) {
-        routeGeometryCache[routeKey] = parsed;
-        renderPolylineCoords(parsed);
-        return;
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + haversineKm(pts[i-1][0], pts[i-1][1], pts[i][0], pts[i][1]));
+  const C = 0.0005, grid = new Map();
+  pts.forEach((p, i) => {
+    const key = Math.floor(p[0] / C) + "," + Math.floor(p[1] / C);
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(i);
+  });
+  const mids = list.slice(1, -1);
+  const clean = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    clean.push(p);
+    const x = Math.floor(p[0] / C), y = Math.floor(p[1] / C);
+    let j = i;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      (grid.get((x + dx) + "," + (y + dy)) || []).forEach(c => {
+        const path = len[c] - len[i];
+        if (c > j && path > 0.3 && path < 40 && haversineKm(p[0], p[1], pts[c][0], pts[c][1]) < 0.04) j = c;
+      });
+    }
+    if (j > i && mids.some(s => haversineKm(p[0], p[1], s.lat, s.lon) < 20)) i = j;
+  }
+  const km = [0];
+  for (let i = 1; i < clean.length; i++) km.push(km[i - 1] + haversineKm(clean[i-1][0], clean[i-1][1], clean[i][0], clean[i][1]));
+  let from = 0;
+  const marks = list.map((s, n) => {
+    let best = from, bd = Infinity;
+    if (n === list.length - 1) {
+      best = clean.length - 1;
+      bd = haversineKm(s.lat, s.lon, clean[best][0], clean[best][1]);
+    } else if (n === 0) {
+      bd = haversineKm(s.lat, s.lon, clean[0][0], clean[0][1]);
+    } else {
+      const p = list[n - 1];
+      const limit = km[from] + haversineKm(p.lat, p.lon, s.lat, s.lon) * 1.8 + 60;
+      for (let i = from; i < clean.length && km[i] <= limit; i++) {
+        const d = haversineKm(s.lat, s.lon, clean[i][0], clean[i][1]);
+        if (d < bd) { bd = d; best = i; }
       }
     }
-  } catch (e) {}
+    from = best;
+    return { lat: clean[best][0], lon: clean[best][1], km: km[best], off: bd };
+  });
+  const line = [clean[0]];
+  let last = 0;
+  for (let i = 1; i < clean.length; i++) {
+    if (km[i] - km[last] >= 0.06 || i === clean.length - 1) { line.push(clean[i]); last = i; }
+  }
+  return { line: line.map(p => [+p[0].toFixed(5), +p[1].toFixed(5)]), marks, total: km[km.length - 1] };
+}
 
-  // Enquanto carrega a rota real da BR, exibe o traçado básico
-  const fallbackLatLngs = stops.map(s => [s.lat, s.lon]);
-  renderPolylineCoords(fallbackLatLngs);
+function applyRoad(routeKey, dir, road) {
+  const route = ROUTES_DATA[routeKey];
+  const list = dir === "volta" ? route.voltaStops : route.idaStops;
+  if (!road || !road.marks || road.marks.length !== list.length || !(road.total > 0)) return false;
+  list.forEach((s, i) => {
+    const m = road.marks[i];
+    s.distAcum = Number(m.km.toFixed(1));
+    s.pctViagem = Math.min(100, m.km / road.total * 100);
+    s.conferir = m.off > 8;
+    if (i > 0 && i < list.length - 1 && !s.conferir) { s.lat = m.lat; s.lon = m.lon; }
+  });
+  if (dir === "ida") {
+    route.totalKm = Number(road.total.toFixed(1));
+    FIXED_ROUTE_TIMES[routeKey].km = route.totalKm;
+  }
+  roadGeom[routeKey + "_" + dir] = road.line;
+  return true;
+}
 
+function updateGmapsUrl(routeKey) {
+  const url = new URL(GMAPS_COMPARE_URLS[routeKey]);
+  const way = url.searchParams.get("waypoints");
+  if (!way) return;
+  const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  url.searchParams.set("waypoints", way.split("|").map(w => {
+    const name = norm(w.split(",")[0]);
+    const s = ROUTES_DATA[routeKey].idaStops.find(st => norm(st.cidade).startsWith(name));
+    return s && !s.conferir ? `${s.lat.toFixed(5)},${s.lon.toFixed(5)}` : w;
+  }).join("|"));
+  GMAPS_COMPARE_URLS[routeKey] = url.toString();
+}
+
+function refreshRoadViews(routeKey) {
+  updateGmapsUrl(routeKey);
+  applyFixedRouteTimesOnLoad();
+  if (routeKey !== selectedRouteKey) return;
+  safeStorage.set(`${STORAGE_PREFIX}pardal_radars_cache_v3_${routeKey}`, "");
+  applyDirectionUI();
+  renderTable();
+  refreshRadarsFromPardal();
+}
+
+async function loadRoad(routeKey, dir) {
+  const key = routeKey + "_" + dir;
+  if (!roadReady || roadGeom[key] || roadPending[key]) return;
+  roadPending[key] = true;
   try {
-    // Monta coordenadas lon,lat para a API OSRM seguir exatamente as rodovias (BRs)
-    const coordsParam = stops.map(s => `${s.lon},${s.lat}`).join(";");
-    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordsParam}?overview=full&geometries=geojson&steps=false`;
-    const resp = await fetchWithTimeout(osrmUrl, { cache: "default" }, 12000);
-    if (!resp.ok) throw new Error(`OSRM HTTP ${resp.status}`);
-    const data = await resp.json();
-    if (fetchId !== activeRouteFetchId) return;
-
-    if (data && data.routes && data.routes[0] && data.routes[0].geometry && Array.isArray(data.routes[0].geometry.coordinates)) {
-      const roadLatLngs = data.routes[0].geometry.coordinates.map(pt => [pt[1], pt[0]]);
-      if (roadLatLngs.length > 1) {
-        routeGeometryCache[routeKey] = roadLatLngs;
-        try {
-          safeStorage.set(storageKey, JSON.stringify(roadLatLngs));
-        } catch (e) {}
-        renderPolylineCoords(roadLatLngs);
-      }
+    await null;
+    let road = null;
+    try { road = JSON.parse(safeStorage.get(ROAD_PREFIX + key) || "null"); } catch (e) {}
+    if (!road) {
+      const list = dir === "volta" ? ROUTES_DATA[routeKey].voltaStops : ROUTES_DATA[routeKey].idaStops;
+      const coords = list.map(s => `${s.lon},${s.lat}`).join(";");
+      const resp = await fetchWithTimeout(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`, { cache: "default" }, 20000);
+      if (!resp.ok) throw new Error(`OSRM HTTP ${resp.status}`);
+      const data = await resp.json();
+      road = buildRoad(data.routes[0].geometry.coordinates.map(p => [p[1], p[0]]), list);
+      try { safeStorage.set(ROAD_PREFIX + key, JSON.stringify(road)); } catch (e) {}
     }
+    if (applyRoad(routeKey, dir, road)) refreshRoadViews(routeKey);
   } catch (err) {
-    // Em caso de falha/offline, mantém o fallback já renderizado
+    // Sem internet: mantém os valores estimados e tenta de novo na próxima vez
+  } finally {
+    roadPending[key] = false;
   }
+}
+
+function drawRadarRoutePolyline() {
+  const line = roadGeom[selectedRouteKey + "_" + direction];
+  if (line) { renderPolylineCoords(line); return; }
+  renderPolylineCoords(stops.map(s => [s.lat, s.lon]));
+  loadRoad(selectedRouteKey, direction);
 }
 
 function renderRadarsOnMap(nextRadarId, forceRender = false) {
@@ -2951,6 +3038,7 @@ function applyDirectionUI() {
     carSvg.style.transform = isVolta ? "translateX(-18.1px) scaleX(-1)" : "translateX(18.1px) scaleX(1)";
   }
   drawRadarRoutePolyline();
+  loadRoad(selectedRouteKey, direction);
   applyHeadingUpMapRotation(getEffectiveRoadCourseDeg());
 }
 
@@ -3248,9 +3336,16 @@ function updateProgressGraphic(liveUserCoords) {
       nextListEl.innerHTML = `<div class="next-city-row"><span class="next-city-name">Destino final alcançado!</span><span class="next-city-dist-badge">0 km</span></div>`;
     } else {
       nextListEl.innerHTML = remainingStops.map((st, idx) => {
-        const distKm = (liveUserCoords && typeof liveUserCoords.lat === "number")
-          ? Math.max(0, haversineKm(liveUserCoords.lat, liveUserCoords.lon, st.lat, st.lon) * 1.15)
-          : Math.max(0, st.distAcum - currentStop.distAcum);
+        let distKm = Math.max(0, st.distAcum - currentStop.distAcum);
+        if (liveUserCoords && typeof liveUserCoords.lat === "number") {
+          const est = estimateRouteDistIda(liveUserCoords.lat, liveUserCoords.lon);
+          if (roadGeom[selectedRouteKey + "_" + direction] && est.corridorDistKm < 5) {
+            const done = direction === "volta" ? TOTAL_DIST_KM - est.distIda : est.distIda;
+            distKm = Math.max(0, st.distAcum - done);
+          } else {
+            distKm = haversineKm(liveUserCoords.lat, liveUserCoords.lon, st.lat, st.lon) * 1.15;
+          }
+        }
         const distStr = distKm < 1 ? `${Math.round(distKm * 1000)} m` : formatKmInt(distKm);
         const rowCls = idx === 0 ? "next-city-row" : "next-city-row secondary";
         return `<div class="${rowCls}">
@@ -3358,7 +3453,7 @@ function renderTable() {
 
     rowsHtml[index] = `<tr${rowCls ? ` class="${rowCls.trim()}"` : ""}>
       <td class="ordem" onclick="toggleManualPass(${index})" style="cursor:pointer;">${ordemCellHtml}</td>
-      <td class="cidade" onclick="toggleManualPass(${index})" style="cursor:pointer;">${stop.cidade}</td>
+      <td class="cidade" onclick="toggleManualPass(${index})" style="cursor:pointer;">${stop.cidade}${stop.conferir ? ' <span title="Conferir ponto no mapa">⚠️</span>' : ""}</td>
       <td class="pct"><span class="pct-badge">${stop.pctViagem.toFixed(1).replace(".", ",")}%</span></td>
       <td class="saida">${saidaCellHtml}</td>
       <td class="chegada">${chegadaText}</td>
@@ -3689,6 +3784,7 @@ function applyFixedRouteTimesOnLoad() {
   }
 }
 
+roadReady = true;
 initSpeedometerDial();
 syncMaxSpeedMarkerUI();
 syncRadarSoundButton();
@@ -3697,6 +3793,7 @@ renderTable();
 refreshRadarsFromPardal();
 applyFixedRouteTimesOnLoad();
 toggleGPS();
+(async () => { for (const k of Object.keys(ROUTES_DATA)) await loadRoad(k, "ida"); })();
 
 // --- Atualização de Temperatura e Condição Climática (Origem e Destino) ---
 let lastTempFetchTs = 0;
