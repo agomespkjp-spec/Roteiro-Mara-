@@ -3338,6 +3338,17 @@ function getCityBeingPassed(coords) {
   return best;
 }
 
+// Minutos de viagem previstos até um determinado km da rota
+function minsAtKm(km) {
+  let mins = 0;
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i].distAcum, b = stops[i + 1].distAcum;
+    if (km < b) return mins + stops[i].minsToNext * Math.max(0, km - a) / ((b - a) || 1);
+    mins += stops[i].minsToNext;
+  }
+  return mins;
+}
+
 function updateProgressGraphic(liveUserCoords) {
   if (activeTabKey !== "estatistica") return;
   const activeIdx = (passedUpToIndex >= 0 && passedUpToIndex < stops.length) ? passedUpToIndex : 0;
@@ -3397,7 +3408,10 @@ function updateProgressGraphic(liveUserCoords) {
         const rowCls = idx === 0 ? "next-city-row" : "next-city-row secondary";
         return `<div class="${rowCls}">
           <span class="next-city-name">${st.cidade}</span>
-          <span class="next-city-dist-badge">${distStr}</span>
+          <span style="display:inline-flex;gap:6px;flex-shrink:0;">
+            <span class="next-city-dist-badge">${distStr}</span>
+            <span class="next-city-dist-badge">${formatRemainingHours(Math.max(0, Math.round(minsAtKm(st.distAcum) - minsAtKm(st.distAcum - distKm))))}</span>
+          </span>
         </div>`;
       }).join("");
     }
